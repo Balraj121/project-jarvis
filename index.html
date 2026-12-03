@@ -300,6 +300,24 @@ hr { border:0; border-top:1px solid var(--border); margin:15px 0 }
   .orb { width:min(100vw, 92svh, 1100px); max-width:100%; height:auto }
   #chat { height:250px }
 }
+
+/* Visible save confirmation */
+.save-notice {
+  display: none;
+  margin-top: 10px;
+  padding: 11px 14px;
+  border: 1px solid rgba(70, 220, 160, .45);
+  border-radius: 12px;
+  background: rgba(25, 160, 105, .13);
+  color: #8fffd0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.save-notice.error {
+  border-color: rgba(255, 105, 105, .5);
+  background: rgba(190, 45, 55, .14);
+  color: #ffaaaa;
+}
 </style>
 </head>
 
@@ -406,6 +424,7 @@ hr { border:0; border-top:1px solid var(--border); margin:15px 0 }
   <input id="ownerPhone" placeholder="Phone number with country code">
 
   <button onclick="saveOwner()">Save Profile</button>
+  <div id="profileSaveNotice" class="save-notice" role="status" aria-live="polite"></div>
 </section>
 
 <!-- CONTACTS -->
@@ -1037,16 +1056,30 @@ function renderMemories() {
 // OWNER
 // ==========================================
 
+function showProfileSaveNotice(message, isError = false) {
+  const notice = $("profileSaveNotice");
+  if (!notice) return;
+  notice.textContent = message;
+  notice.classList.toggle("error", isError);
+  notice.style.display = "block";
+}
+
 function saveOwner() {
-  owner = {
+  const nextOwner = {
     name: $("ownerName").value.trim() || "Sir",
     phone: $("ownerPhone").value.trim()
   };
 
-  put(STORAGE.owner, owner);
-  updateGreeting();
-
-  reply("Owner profile saved successfully.");
+  try {
+    put(STORAGE.owner, nextOwner);
+    owner = nextOwner;
+    updateGreeting();
+    showProfileSaveNotice("✓ Profile saved successfully on this device.");
+    reply("Owner profile saved successfully.");
+  } catch (error) {
+    showProfileSaveNotice("Could not save your profile. Please check your device storage and try again.", true);
+    reply("I couldn't save the owner profile. Please try again.");
+  }
 }
 
 // ==========================================
