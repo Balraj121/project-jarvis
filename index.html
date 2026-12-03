@@ -82,13 +82,29 @@ small,.muted { color:var(--muted) }
 
 .orb-wrap {
   text-align:center;
-  padding:clamp(6px,1.5vw,18px) 0 22px;
+  padding:10px 0 22px;
   overflow:visible;
+  min-height:calc(100vh - 12px);
+  min-height:calc(100svh - 12px);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  width:100%;
+}
+
+/* Break the dashboard globe out of the narrow content column. */
+#orbPanel {
+  width:calc(100vw - 12px);
+  max-width:none;
+  margin-left:calc(50% - 50vw + 6px);
+  margin-right:calc(50% - 50vw + 6px);
+  border-radius:0;
+  background:radial-gradient(ellipse at center,#0b2844 0%,#061426 56%,#040a14 100%);
 }
 
 .orb {
-  /* Use the available screen width, while respecting short/landscape displays. */
-  width:min(94vw, 82svh, 900px);
+  width:min(96vw, 92svh, 1100px);
   max-width:100%;
   aspect-ratio:1 / 1;
   height:auto;
@@ -98,20 +114,52 @@ small,.muted { color:var(--muted) }
   place-items:center;
   border-radius:50%;
   background:radial-gradient(circle at 35% 30%,#123b59 0%,#06172b 58%,#020812 100%);
-  box-shadow:0 0 35px #009ddd66,inset -18px -12px 28px #000b,inset 8px 5px 22px #42d9ff33;
+  box-shadow:0 0 45px #009ddd77,inset -18px -12px 28px #000b,inset 8px 5px 22px #42d9ff33;
   isolation:isolate;
+  touch-action:none;
+  cursor:grab;
+  user-select:none;
+  -webkit-user-select:none;
 }
+
+.orb:active { cursor:grabbing }
 
 #networkGlobe {
   display:block;
   width:100%;
   height:100%;
   border-radius:50%;
+  touch-action:none;
 }
 
-/* Fallback for browsers without small viewport units. */
-@supports not (height:1svh) {
-  .orb { width:min(94vw,82vh,900px) }
+/* Tap twice to enter or leave the immersive full-screen globe. */
+#orbPanel.globe-immersive {
+  position:fixed;
+  inset:0;
+  z-index:9999;
+  width:100vw;
+  height:100vh;
+  height:100svh;
+  min-height:100vh;
+  min-height:100svh;
+  margin:0;
+  padding:12px;
+  overflow:auto;
+  border:0;
+  border-radius:0;
+  justify-content:center;
+  background:radial-gradient(ellipse at center,#0b2844 0%,#061426 56%,#020711 100%);
+}
+
+.globe-immersive .orb {
+  width:min(98vw, 88svh, 1200px);
+  max-width:100%;
+}
+
+@media (max-height:520px) {
+  .orb-wrap { min-height:100svh }
+  .orb { width:min(72vw, 82svh, 900px) }
+  .globe-immersive .orb { width:min(92vw, 90svh, 1200px) }
 }
 
 .listening .orb {
@@ -254,7 +302,7 @@ hr { border:0; border-top:1px solid var(--border); margin:15px 0 }
   <div class="orb" aria-label="Rotating network globe made of connected glowing nodes">
     <canvas id="networkGlobe" role="img" aria-label="Glowing dots connected by moving lines, rotating in a spherical network"></canvas>
   </div>
-  <div class="status" id="status">SYSTEM ONLINE · READY</div>
+  <div class="status" id="status">DRAG TO ROTATE · DOUBLE-TAP FOR FULL SCREEN</div>
   <div id="greeting">At your service, Sir.</div>
   <p class="muted" id="clock"></p>
 
@@ -532,7 +580,50 @@ function startNetworkGlobe() {
   let height = 0;
   let frame = 0;
   let rotation = 0;
+  let zoom = 1;
   let resizeObserver;
+  let activePointer = null;
+  let lastX = 0;
+  let lastY = 0;
+  let lastTap = 0;
+  let pinchDistance = 0;
+
+  canvas.addEventListener("pointerdown", event => {
+    event.preventDefault();
+    canvas.setPointerCapture(event.pointerId);
+    activePointer = event.pointerId;
+    lastX = event.clientX;
+    lastY = event.clientY;
+  });
+
+  canvas.addEventListener("pointermove", event => {
+    if (activePointer !== event.pointerId) return;
+    const dx = event.clientX - lastX;
+    const dy = event.clientY - lastY;
+    rotation += dx * 0.009;
+    lastX = event.clientX;
+    lastY = event.clientY;
+    // A gentle vertical drag changes the apparent zoom.
+    zoom = Math.max(0.78, Math.min(1.65, zoom - dy * 0.002));
+  });
+
+  function releasePointer(event) {
+    if (activePointer === event.pointerId) activePointer = null;
+  }
+  canvas.addEventListener("pointerup", releasePointer);
+  canvas.addEventListener("pointercancel", releasePointer);
+  canvas.addEventListener("lostpointercapture", () => { activePointer = null; });
+
+  canvas.addEventListener("dblclick", () => {
+    const panel = $("orbPanel");
+    panel.classList.toggle("globe-immersive");
+    resize();
+  });
+
+  canvas.addEventListener("wheel", event => {
+    event.preventDefault();
+    zoom = Math.max(0.78, Math.min(1.65, zoom - event.deltaY * 0.001));
+  }, { passive:false });
 
   function resize() {
     const rect = canvas.getBoundingClientRect();
@@ -559,7 +650,7 @@ function startNetworkGlobe() {
 
     const cx = width / 2;
     const cy = height / 2;
-    const radius = Math.min(width, height) * 0.405;
+    const radius = Math.min(width, height) * 0.46 * zoom;
     const cos = Math.cos(rotation);
     const sin = Math.sin(rotation);
     const projected = points.map(point => {
