@@ -321,7 +321,7 @@ hr { border:0; border-top:1px solid var(--border); margin:15px 0 }
   <p class="muted" id="clock"></p>
 
   <div class="row" style="justify-content:center">
-    <button onclick="startVoice()">🎙 Activate Voice</button>
+    <button id="voiceStart" onclick="startVoice()">🎙 Start Voice Mode</button>
     <button class="secondary" onclick="stopVoice()">Stop Listening</button>
     <button class="secondary" onclick="toggleSpeech()">🔊 Voice On/Off</button>
   </div>
@@ -539,6 +539,8 @@ let owner = get(STORAGE.owner, {
 let approvals = get(STORAGE.approvals, {});
 let voiceEnabled = true;
 let recognition = null;
+let voiceSessionActive = false;
+let voiceRestartTimer = null;
 let reminderTimers = new Map();
 
 const SpeechRecognition =
@@ -836,17 +838,29 @@ function clearChat() {
 // SPEECH
 // ==========================================
 
+function scheduleVoiceRestart() {
+  if (!voiceSessionActive) return;
+  clearTimeout(voiceRestartTimer);
+  voiceRestartTimer = setTimeout(() => {
+    if (voiceSessionActive && !speechSynthesis.speaking) {
+      startVoiceCycle();
+    }
+  }, 650);
+}
+
 function speak(text) {
-  if (!voiceEnabled || !("speechSynthesis" in window)) return;
+  if (!voiceEnabled || !("speechSynthesis" in window)) {
+    scheduleVoiceRestart();
+    return;
+  }
 
   speechSynthesis.cancel();
-
   const utterance = new SpeechSynthesisUtterance(text);
-
   utterance.lang = "en-IN";
   utterance.rate = 1;
   utterance.pitch = 0.95;
-
+  utterance.onend = scheduleVoiceRestart;
+  utterance.onerror = scheduleVoiceRestart;
   speechSynthesis.speak(utterance);
 }
 
@@ -861,22 +875,23 @@ function toggleSpeech() {
   }
 }
 
-function startVoice() {
-  if (!SpeechRecognition) {
-    reply("Voice recognition is not supported by this browser. Try a supported browser.");
-    return;
-  }
+function startVoiceCycle() {
+  if (!voiceSessionActive || !SpeechRecognition) return;
 
   try {
-    if (recognition) recognition.stop();
+    if (recognition) {
+      recognition.onend = null;
+      recognition.stop();
+    }
 
     recognition = new SpeechRecognition();
     recognition.lang = "en-IN";
     recognition.continuous = false;
     recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
 
     recognition.onstart = () => {
-      $("status").textContent = "LISTENING · SPEAK NOW";
+      $("status").textContent = "VOICE MODE ACTIVE · I'M LISTENING";
       $("orbPanel").classList.add("listening");
       approvals.microphone = true;
       put(STORAGE.approvals, approvals);
@@ -884,32 +899,67 @@ function startVoice() {
     };
 
     recognition.onresult = event => {
-      const words = event.results[0][0].transcript;
-      runCommand(words);
+      const words = event.results[0][0].transcript.trim();
+      if (words) runCommand(words);
     };
 
     recognition.onerror = event => {
-      $("status").textContent = "VOICE INPUT UNAVAILABLE";
+      $("status").textContent = event.error === "not-allowed"
+        ? "MICROPHONE PERMISSION NEEDED"
+        : "VOICE INPUT · RETRYING";
+      if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+        voiceSessionActive = false;
+        $("orbPanel").classList.remove("listening");
+        const button = $("voiceStart");
+        if (button) button.textContent = "🎙 Start Voice Mode";
+      }
       console.warn("Speech recognition:", event.error);
     };
 
     recognition.onend = () => {
-      $("status").textContent = "SYSTEM ONLINE · READY";
       $("orbPanel").classList.remove("listening");
+      if (voiceSessionActive) scheduleVoiceRestart();
+      else $("status").textContent = "SYSTEM ONLINE · READY";
     };
 
     recognition.start();
-
   } catch (error) {
-    reply("Unable to start voice recognition. Please check browser permissions.");
+    $("status").textContent = "VOICE INPUT UNAVAILABLE";
+    console.warn("Unable to start voice recognition:", error);
+    if (voiceSessionActive) scheduleVoiceRestart();
   }
 }
 
+function startVoice() {
+  if (!SpeechRecognition) {
+    reply("Voice recognition is not supported by this browser. Try Chrome.");
+    return;
+  }
+
+  if (voiceSessionActive) return;
+
+  voiceSessionActive = true;
+  const button = $("voiceStart");
+  if (button) button.textContent = "🎙 Voice Mode Active";
+  $("status").textContent = "STARTING VOICE MODE";
+  startVoiceCycle();
+}
+
 function stopVoice() {
-  if (recognition) recognition.stop();
+  voiceSessionActive = false;
+  clearTimeout(voiceRestartTimer);
+  voiceRestartTimer = null;
+
+  if (recognition) {
+    recognition.onend = null;
+    try { recognition.stop(); } catch (error) {}
+    recognition = null;
+  }
 
   if ("speechSynthesis" in window) speechSynthesis.cancel();
 
+  const button = $("voiceStart");
+  if (button) button.textContent = "🎙 Start Voice Mode";
   $("orbPanel").classList.remove("listening");
   $("status").textContent = "SYSTEM ONLINE · READY";
 }
@@ -917,6 +967,7 @@ function stopVoice() {
 // ==========================================
 // MEMORY
 // ==========================================
+
 
 function rememberText(value) {
   if (!value.trim()) return;
