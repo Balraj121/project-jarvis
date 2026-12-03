@@ -80,30 +80,93 @@ small,.muted { color:var(--muted) }
   gap:12px;
 }
 
-.orb-wrap { text-align:center; padding:25px 10px }
+.orb-wrap { text-align:center; padding:30px 10px }
 
 .orb {
-  width:155px;
-  height:155px;
-  border-radius:50%;
-  border:2px solid var(--blue);
-  margin:auto;
+  width:190px;
+  height:190px;
+  margin:0 auto 8px;
+  position:relative;
   display:grid;
   place-items:center;
-  color:var(--blue);
-  font-size:48px;
-  background:radial-gradient(circle,#16466a,#071321 70%);
-  box-shadow:0 0 25px #009ddd,inset 0 0 25px #0089c5;
-  animation:pulse 3s infinite;
+  border-radius:50%;
+  background:radial-gradient(circle at 34% 28%,#153f61 0%,#071a31 58%,#020812 100%);
+  box-shadow:0 0 28px #009ddd88,inset -18px -12px 28px #000b,inset 8px 5px 22px #42d9ff55;
+  isolation:isolate;
 }
 
-@keyframes pulse {
-  50% { box-shadow:0 0 55px #00aaff,inset 0 0 40px #0089c5 }
+.globe-sphere {
+  width:158px;
+  height:158px;
+  border-radius:50%;
+  overflow:hidden;
+  position:relative;
+  border:1px solid #55dfffaa;
+  background:radial-gradient(circle at 32% 28%,#1a6b91,#075078 55%,#031b38 100%);
+  box-shadow:inset -22px -8px 25px #010b20,inset 8px 5px 20px #71eaff66,0 0 22px #14bfff77;
 }
 
-.listening .orb {
-  border-color:var(--green);
-  box-shadow:0 0 55px #00db91,inset 0 0 35px #00a77b;
+.globe-surface {
+  position:absolute;
+  inset:0 auto 0 0;
+  width:200%;
+  border-radius:50%;
+  background:
+    radial-gradient(ellipse at 17% 30%,#7de0a0 0 7%,transparent 7.8%),
+    radial-gradient(ellipse at 24% 39%,#55bd83 0 10%,transparent 10.8%),
+    radial-gradient(ellipse at 34% 25%,#91e6a7 0 5%,transparent 5.8%),
+    radial-gradient(ellipse at 43% 56%,#6bcf91 0 9%,transparent 9.8%),
+    radial-gradient(ellipse at 58% 35%,#8bdda0 0 8%,transparent 8.8%),
+    radial-gradient(ellipse at 69% 48%,#56bd80 0 11%,transparent 11.8%),
+    radial-gradient(ellipse at 83% 27%,#8be1a1 0 7%,transparent 7.8%),
+    radial-gradient(ellipse at 91% 62%,#62c989 0 9%,transparent 9.8%),
+    linear-gradient(90deg,#0b6790,#063b68 50%,#0b6790);
+  filter:saturate(1.15);
+  animation:globeSpin 14s linear infinite;
+}
+
+.globe-grid {
+  position:absolute;
+  inset:0;
+  border-radius:50%;
+  background:
+    repeating-linear-gradient(90deg,transparent 0 23px,#8beaff55 24px,#8beaff55 25px,transparent 26px 48px),
+    repeating-linear-gradient(0deg,transparent 0 24px,#8beaff44 25px,#8beaff44 26px,transparent 27px 49px);
+  box-shadow:inset -22px 0 25px #001329aa;
+  pointer-events:none;
+}
+
+.globe-shine {
+  position:absolute;
+  inset:0;
+  border-radius:50%;
+  background:linear-gradient(115deg,#ffffff35,transparent 38%,#00132955 82%);
+  pointer-events:none;
+}
+
+.globe-orbit {
+  position:absolute;
+  width:184px;
+  height:70px;
+  border:1px solid #42d9ff99;
+  border-radius:50%;
+  transform:rotate(-24deg);
+  box-shadow:0 0 9px #00bfff55;
+  pointer-events:none;
+}
+
+@keyframes globeSpin {
+  from { transform:translateX(0) }
+  to { transform:translateX(-50%) }
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .globe-surface { animation:none }
+}
+
+.listening .globe-sphere {
+  box-shadow:inset -22px -8px 25px #010b20,inset 8px 5px 20px #71eaff66,0 0 32px #39e6a0aa;
+  border-color:#39e6a0;
 }
 
 .status {
@@ -239,7 +302,14 @@ hr { border:0; border-top:1px solid var(--border); margin:15px 0 }
 <!-- DASHBOARD -->
 
 <section class="panel orb-wrap" id="orbPanel">
-  <div class="orb">J</div>
+  <div class="orb" aria-label="Animated rotating globe">
+    <div class="globe-orbit"></div>
+    <div class="globe-sphere">
+      <div class="globe-surface"></div>
+      <div class="globe-grid"></div>
+      <div class="globe-shine"></div>
+    </div>
+  </div>
   <div class="status" id="status">SYSTEM ONLINE · READY</div>
   <div id="greeting">At your service, Sir.</div>
   <p class="muted" id="clock"></p>
