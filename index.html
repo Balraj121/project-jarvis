@@ -5,7 +5,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#050b18">
-<title>J.A.R.V.I.S ULTIMATE</title>
+<title>J.A.R.V.I.S · Free Edition</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
 <style>
 :root {
@@ -228,7 +231,7 @@ hr { border:0; border-top:1px solid var(--border); margin:15px 0 }
 <header>
   <h1>J.A.R.V.I.S</h1>
   <p>JUST A RATHER VERY INTELLIGENT SYSTEM</p>
-  <span class="pill">ULTIMATE PERSONAL ASSISTANT</span>
+  <span class="pill">FREE EDITION · NO EXPIRY · LOCAL FIRST</span>
 </header>
 
 <main>
@@ -254,7 +257,7 @@ hr { border:0; border-top:1px solid var(--border); margin:15px 0 }
   <div class="panel">
     <small>SYSTEM STATUS</small>
     <div class="stat" id="systemStatus">ONLINE</div>
-    <small>Local command engine</small>
+    <small>Free local command engine</small>
   </div>
   <div class="panel">
     <small>SAVED MEMORIES</small>
@@ -275,7 +278,7 @@ hr { border:0; border-top:1px solid var(--border); margin:15px 0 }
 
   <div id="chat">
     <div class="msg jarvis">
-      Good day, Sir. JARVIS Ultimate is online.
+      Good day. JARVIS Free Edition is online.
       How may I assist you?
     </div>
   </div>
@@ -405,8 +408,8 @@ hr { border:0; border-top:1px solid var(--border); margin:15px 0 }
 </main>
 
 <footer>
-  PROJECT J.A.R.V.I.S · ULTIMATE EDITION<br>
-  PRIVATE LOCAL ASSISTANT · NO API KEYS
+  PROJECT J.A.R.V.I.S · FREE EDITION<br>
+  NO SUBSCRIPTION · NO API KEY · NO BUILT-IN EXPIRY
 </footer>
 
 <script>
@@ -486,8 +489,19 @@ function init() {
   setInterval(updateClock, 1000);
 
   restoreReminders();
+  registerOfflineSupport();
 
-  console.log("JARVIS Ultimate initialized.");
+  console.log("JARVIS Free Edition initialized.");
+}
+
+
+function registerOfflineSupport() {
+  if (!("serviceWorker" in navigator)) return;
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js").catch(error => {
+      console.warn("Offline support could not be enabled:", error);
+    });
+  }, { once: true });
 }
 
 function updateGreeting() {
@@ -1073,8 +1087,24 @@ function runCommand(raw) {
       "• Tell me about yourself\n" +
       "• Open Google\n" +
       "• Open YouTube\n" +
+      "• Search for [topic]\n" +
+      "• Open Maps\n" +
       "• Help"
     );
+  }
+
+  // WEB SEARCH AND MAPS
+  else if (q.startsWith("search for ") || q.startsWith("google ")) {
+    const term = text.replace(/^(search for |google )/i, "").trim();
+    if (term) {
+      reply("Searching the web for " + term + ".");
+      window.open("https://www.google.com/search?q=" + encodeURIComponent(term), "_blank", "noopener");
+    } else reply("Please tell me what to search for.");
+  }
+
+  else if (q === "open maps" || q === "open google maps") {
+    reply("Opening Google Maps.");
+    window.open("https://maps.google.com/", "_blank", "noopener");
   }
 
   // TIME
