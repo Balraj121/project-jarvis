@@ -133,6 +133,21 @@ small,.muted { color:var(--muted) }
   touch-action:none;
 }
 
+.orb-brand {
+  position:absolute;
+  left:50%;
+  top:50%;
+  transform:translate(-50%,-50%);
+  z-index:2;
+  color:#b9efff;
+  font-size:clamp(22px,5.5vw,58px);
+  font-weight:700;
+  letter-spacing:clamp(5px,1.5vw,13px);
+  white-space:nowrap;
+  text-shadow:0 0 8px #42d9ff,0 0 22px #009bdc,0 0 42px #0079aa;
+  pointer-events:none;
+}
+
 /* Tap twice to enter or leave the immersive full-screen globe. */
 #orbPanel.globe-immersive {
   position:fixed;
@@ -291,7 +306,6 @@ hr { border:0; border-top:1px solid var(--border); margin:15px 0 }
 <body>
 
 <header>
-  <h1>J.A.R.V.I.S</h1>
   <p>JUST A RATHER VERY INTELLIGENT SYSTEM</p>
   <span class="pill">FREE EDITION · NO EXPIRY · LOCAL FIRST</span>
 </header>
@@ -303,6 +317,7 @@ hr { border:0; border-top:1px solid var(--border); margin:15px 0 }
 <section class="panel orb-wrap" id="orbPanel">
   <div class="orb" aria-label="Rotating network globe made of connected glowing nodes">
     <canvas id="networkGlobe" role="img" aria-label="Glowing dots connected by moving lines, rotating in a spherical network"></canvas>
+    <div class="orb-brand" aria-hidden="true">J.A.R.V.I.S</div>
   </div>
   <div class="status" id="status">DRAG TO ROTATE · DOUBLE-TAP FOR FULL SCREEN</div>
   <div id="greeting">At your service, Sir.</div>
