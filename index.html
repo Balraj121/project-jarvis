@@ -1771,7 +1771,7 @@ function runCommand(raw) {
   const q = text.toLowerCase();
   if (!text) return;
 
-  const addTaskMatch = text.match(/^(?:add task|create task|new task|remind me to)\\s+(.+)$/i);
+  const addTaskMatch = text.match(/^(?:add task|create task|new task|remind me to)\s+(.+)$/i);
   if (addTaskMatch) {
     addMessage(text, "user");
     addTask(addTaskMatch[1]);
@@ -1785,7 +1785,7 @@ function runCommand(raw) {
     return;
   }
 
-  const timerMatch = q.match(/^(?:set )?timer for (\\d+(?:\\.\\d+)?)\\s*(seconds?|minutes?|hours?)$/);
+  const timerMatch = q.match(/^(?:set )?timer for (\d+(?:\.\d+)?)\s*(seconds?|minutes?|hours?)$/);
   if (timerMatch) {
     addMessage(text, "user");
     startQuickTimer(timerMatch[1], timerMatch[2]);
@@ -1797,19 +1797,19 @@ function runCommand(raw) {
     return;
   }
 
-  const conversion = q.match(/^(?:convert )?(\\d+(?:\\.\\d+)?)\\s*(km|kilometres?|kilometers?)\\s*(?:to|in)\\s*(miles?)$/);
+  const conversion = q.match(/^(?:convert )?(\d+(?:\.\d+)?)\s*(km|kilometres?|kilometers?)\s*(?:to|in)\s*(miles?)$/);
   if (conversion) {
     addMessage(text, "user");
     reply(Number(conversion[1]) + " km = " + (Number(conversion[1]) * 0.621371).toFixed(3) + " miles.");
     return;
   }
-  const weight = q.match(/^(?:convert )?(\\d+(?:\\.\\d+)?)\\s*(kg|kilograms?)\\s*(?:to|in)\\s*(lbs?|pounds?)$/);
+  const weight = q.match(/^(?:convert )?(\d+(?:\.\d+)?)\s*(kg|kilograms?)\s*(?:to|in)\s*(lbs?|pounds?)$/);
   if (weight) {
     addMessage(text, "user");
     reply(Number(weight[1]) + " kg = " + (Number(weight[1]) * 2.20462).toFixed(2) + " lb.");
     return;
   }
-  const temperature = q.match(/^(?:convert )?(\\d+(?:\\.\\d+)?)\\s*(?:degrees? )?c(?:elsius)?\\s*(?:to|in)\\s*f(?:ahrenheit)?$/);
+  const temperature = q.match(/^(?:convert )?(\d+(?:\.\d+)?)\s*(?:degrees? )?c(?:elsius)?\s*(?:to|in)\s*f(?:ahrenheit)?$/);
   if (temperature) {
     addMessage(text, "user");
     reply(Number(temperature[1]) + "°C = " + ((Number(temperature[1]) * 9/5) + 32).toFixed(1) + "°F.");
