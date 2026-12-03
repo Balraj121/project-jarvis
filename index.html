@@ -490,6 +490,10 @@ function init() {
 
   restoreReminders();
   registerOfflineSupport();
+  window.addEventListener("focus", checkDueReminders);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) checkDueReminders();
+  });
 
   console.log("JARVIS Free Edition initialized.");
 }
@@ -502,6 +506,23 @@ function registerOfflineSupport() {
       console.warn("Offline support could not be enabled:", error);
     });
   }, { once: true });
+}
+
+function checkDueReminders() {
+  const due = reminders.filter(item => !item.done && item.time <= Date.now());
+  due.forEach(item => {
+    item.done = true;
+    clearTimeout(reminderTimers.get(item.id));
+    reminderTimers.delete(item.id);
+    reply("Reminder: " + item.text);
+    if ("Notification" in window && Notification.permission === "granted") {
+      new Notification("JARVIS Reminder", { body: item.text });
+    }
+  });
+  if (due.length) {
+    put(STORAGE.reminders, reminders);
+    renderReminders();
+  }
 }
 
 function updateGreeting() {
@@ -977,26 +998,37 @@ function addReminder() {
 }
 
 function scheduleReminder(reminder) {
-  if (reminder.done || reminder.time <= Date.now()) return;
+  if (reminder.done) return;
 
-  const delay = reminder.time - Date.now();
+  clearTimeout(reminderTimers.get(reminder.id));
+  const remaining = reminder.time - Date.now();
 
-  // Browser timers have a maximum reliable delay.
+  // Re-check very long reminders instead of overflowing browser timers.
+  if (remaining > 2147480000) {
+    const timer = setTimeout(() => scheduleReminder(reminder), 2147480000);
+    reminderTimers.set(reminder.id, timer);
+    return;
+  }
+
   const timer = setTimeout(() => {
     const current = reminders.find(r => r.id === reminder.id);
-
     if (!current || current.done) return;
+
+    if (current.time > Date.now()) {
+      scheduleReminder(current);
+      return;
+    }
 
     current.done = true;
     put(STORAGE.reminders, reminders);
     renderReminders();
-
     reply("Reminder: " + current.text);
 
     if ("Notification" in window && Notification.permission === "granted") {
       new Notification("JARVIS Reminder", { body: current.text });
     }
-  }, Math.min(delay, 2147480000));
+    reminderTimers.delete(reminder.id);
+  }, Math.max(0, remaining));
 
   reminderTimers.set(reminder.id, timer);
 }
@@ -1055,6 +1087,52 @@ function openWebsite(url) {
 // COMMAND ENGINE
 // ==========================================
 
+// ==========================================
+// SAFE BASIC CALCULATOR (NO eval / Function)
+// ==========================================
+
+function calculateExpression(source) {
+  const tokens = String(source).match(/\d+(?:\.\d+)?|[()+\-*/%]/g) || [];
+  const compact = String(source).replace(/\s+/g, "");
+  if (!tokens.length || tokens.join("") !== compact) throw new Error("Invalid characters");
+
+  let index = 0;
+  function expression() {
+    let value = term();
+    while (tokens[index] === "+" || tokens[index] === "-") {
+      const op = tokens[index++];
+      const right = term();
+      value = op === "+" ? value + right : value - right;
+    }
+    return value;
+  }
+  function term() {
+    let value = factor();
+    while (["*", "/", "%"].includes(tokens[index])) {
+      const op = tokens[index++];
+      const right = factor();
+      if ((op === "/" || op === "%") && right === 0) throw new Error("Cannot divide by zero");
+      value = op === "*" ? value * right : op === "/" ? value / right : value % right;
+    }
+    return value;
+  }
+  function factor() {
+    const token = tokens[index++];
+    if (token === "+") return factor();
+    if (token === "-") return -factor();
+    if (token === "(") {
+      const value = expression();
+      if (tokens[index++] !== ")") throw new Error("Missing closing bracket");
+      return value;
+    }
+    if (!token || !/^\d+(?:\.\d+)?$/.test(token)) throw new Error("Invalid expression");
+    return Number(token);
+  }
+  const result = expression();
+  if (index !== tokens.length || !Number.isFinite(result)) throw new Error("Invalid expression");
+  return Number(result.toPrecision(12));
+}
+
 function runCommand(raw) {
   const text = String(raw || "").trim();
 
@@ -1091,6 +1169,16 @@ function runCommand(raw) {
       "• Open Maps\n" +
       "• Help"
     );
+  }
+
+  // CALCULATOR
+  else if (q.startsWith("calculate ") || q.startsWith("solve ")) {
+    const expression = text.replace(/^(calculate|solve)\\s+/i, "");
+    try {
+      reply(expression + " = " + calculateExpression(expression));
+    } catch {
+      reply("I couldn't calculate that. Use numbers, +, -, *, /, %, and parentheses.");
+    }
   }
 
   // WEB SEARCH AND MAPS
