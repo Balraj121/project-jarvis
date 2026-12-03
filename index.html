@@ -82,14 +82,14 @@ small,.muted { color:var(--muted) }
 
 .orb-wrap {
   text-align:center;
-  padding:10px 0 22px;
+  padding:0 0 14px;
   overflow:visible;
   min-height:calc(100vh - 12px);
   min-height:calc(100svh - 12px);
   display:flex;
   flex-direction:column;
   align-items:center;
-  justify-content:center;
+  justify-content:flex-start;
   width:100%;
 }
 
@@ -100,11 +100,12 @@ small,.muted { color:var(--muted) }
   margin-left:calc(50% - 50vw + 6px);
   margin-right:calc(50% - 50vw + 6px);
   border-radius:0;
+  padding:0 0 14px;
   background:radial-gradient(ellipse at center,#0b2844 0%,#061426 56%,#040a14 100%);
 }
 
 .orb {
-  width:min(96vw, 92svh, 1100px);
+  width:min(100vw, 92svh, 1100px);
   max-width:100%;
   aspect-ratio:1 / 1;
   height:auto;
@@ -278,9 +279,10 @@ hr { border:0; border-top:1px solid var(--border); margin:15px 0 }
 
 @media(max-width:500px) {
   header h1 { font-size:25px; letter-spacing:5px }
-  main { padding:10px }
+  main { padding:0 6px }
   .panel { padding:13px }
-  .orb { width:130px; height:130px }
+  #orbPanel { padding:0 0 12px }
+  .orb { width:min(100vw, 92svh, 1100px); max-width:100%; height:auto }
   #chat { height:250px }
 }
 </style>
