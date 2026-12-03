@@ -456,6 +456,22 @@ hr { border:0; border-top:1px solid var(--border); margin:15px 0 }
   <button class="secondary" onclick="getLocation()">Request Location</button>
 </section>
 
+<!-- DAILY ROUTINE -->
+<section class="panel">
+  <h2>◈ DAILY ROUTINE PLANNER</h2>
+  <small>Plan one day at a time. Routines are saved on this device.</small>
+  <label><small>Routine date</small></label>
+  <input id="routineDate" type="date">
+  <label><small>What is planned for this day?</small></label>
+  <textarea id="routineText" placeholder="Example: 6:30 AM wake up\n7:30 AM school\n4:00 PM homework"></textarea>
+  <div class="row">
+    <button onclick="saveDailyRoutine()">Save Routine</button>
+    <button class="secondary" onclick="briefTomorrow()">Give Me Tomorrow's Briefing</button>
+  </div>
+  <div id="routineSaveNotice" class="save-notice" role="status" aria-live="polite"></div>
+  <div id="routinePreview" class="muted"></div>
+</section>
+
 <!-- REMINDERS -->
 
 <section class="panel">
@@ -534,6 +550,7 @@ const STORAGE = {
   notes: "jarvis_notes",
   reminders: "jarvis_reminders",
   tasks: "jarvis_tasks",
+  routines: "jarvis_daily_routines",
   approvals: "jarvis_approvals"
 };
 
@@ -561,6 +578,7 @@ let contacts = get(STORAGE.contacts, []);
 let notes = get(STORAGE.notes, []);
 let reminders = get(STORAGE.reminders, []);
 let tasks = get(STORAGE.tasks, []);
+let routines = get(STORAGE.routines, {});
 let activeTimer = null;
 
 let owner = get(STORAGE.owner, {
@@ -785,6 +803,8 @@ function init() {
   renderReminders();
   renderTasks();
   renderPermissions();
+  setRoutineDateDefault();
+  $("routineDate").addEventListener("change", loadDailyRoutine);
   updateStats();
   updateClock();
 
@@ -1062,6 +1082,67 @@ function showProfileSaveNotice(message, isError = false) {
   notice.textContent = message;
   notice.classList.toggle("error", isError);
   notice.style.display = "block";
+}
+
+function showRoutineSaveNotice(message, isError) {
+  const notice = $("routineSaveNotice");
+  if (!notice) return;
+  notice.textContent = message;
+  notice.classList.toggle("error", !!isError);
+  notice.style.display = "block";
+}
+
+function localDateKey(value) {
+  const d = new Date(value);
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+}
+
+function setRoutineDateDefault() {
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate()+1);
+  $("routineDate").value = localDateKey(tomorrow);
+  loadDailyRoutine();
+}
+
+function loadDailyRoutine() {
+  const date = $("routineDate").value;
+  $("routineText").value = date && routines[date] ? routines[date] : "";
+  renderRoutinePreview();
+}
+
+function saveDailyRoutine() {
+  const date = $("routineDate").value;
+  const plan = $("routineText").value.trim();
+  if (!date || !plan) { showRoutineSaveNotice("Choose a date and enter that day's routine.", true); return; }
+  routines[date] = plan;
+  if (!put(STORAGE.routines, routines)) { showRoutineSaveNotice("Could not save. Check browser storage.", true); return; }
+  showRoutineSaveNotice("✓ Routine saved on this device for " + new Date(date + "T12:00:00").toLocaleDateString() + ".");
+  renderRoutinePreview();
+  reply("Your routine has been saved for " + new Date(date + "T12:00:00").toLocaleDateString() + ".");
+}
+
+function renderRoutinePreview() {
+  const host = $("routinePreview");
+  if (!host) return;
+  const date = $("routineDate").value;
+  host.textContent = date && routines[date] ? "Saved routine: " + routines[date] : "No routine saved for this date yet.";
+}
+
+function briefTomorrow() {
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate()+1);
+  const key = localDateKey(tomorrow);
+  const label = tomorrow.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"});
+  const plan = routines[key];
+  const due = reminders.filter(item => !item.done && localDateKey(item.time) === key);
+  let message = "Good evening, " + (owner.name || "Sir") + ". Here is your briefing for " + label + ". ";
+  message += plan ? "Your routine is: " + plan.replace(/\n+/g,". ") + ". " : "You have not added a routine for tomorrow yet. Add one in the Daily Routine Planner. ";
+  message += due.length ? "Your reminders are: " + due.map(item=>item.text).join(". ") + ". " : "There are no saved reminders for tomorrow. ";
+  message += "I cannot place a real incoming phone call from this website yet, so I am speaking this briefing here.";
+  reply(message);
+  if ("Notification" in window && Notification.permission === "granted") {
+    new Notification("JARVIS · Tomorrow's briefing",{body:plan ? plan.slice(0,180) : "No routine saved yet. Open JARVIS to plan tomorrow."});
+  }
 }
 
 function saveOwner() {
@@ -1480,6 +1561,7 @@ function renderTasks() {
     toggle.onclick = () => {
       task.done = !task.done;
       put(STORAGE.tasks, tasks);
+      put(STORAGE.routines, routines);
       renderTasks();
     };
     const remove = document.createElement("button");
@@ -1688,9 +1770,8 @@ function runCommandBasic(raw) {
 
   // OWNER CALL
 
-  else if (q.includes("call the owner") || q === "call me") {
-    if (owner.phone) callNumber(owner.phone, owner.name);
-    else reply("Please save your phone number in the owner profile.");
+  else if (q.includes("call the owner") || q === "call me" || q === "jarvis call me") {
+    briefTomorrow();
   }
 
   // CONTACTS
@@ -1875,7 +1956,8 @@ function exportData() {
     owner,
     notes,
     reminders,
-    tasks
+    tasks,
+    routines
   };
 
   const blob = new Blob(
@@ -1923,6 +2005,7 @@ function importData(event) {
       notes = Array.isArray(data.notes) ? data.notes : [];
       reminders = Array.isArray(data.reminders) ? data.reminders : [];
       tasks = Array.isArray(data.tasks) ? data.tasks : [];
+      routines = data.routines && typeof data.routines === "object" ? data.routines : {};
 
       put(STORAGE.memories, memories);
       put(STORAGE.contacts, contacts);
@@ -1936,6 +2019,7 @@ function importData(event) {
       renderNotes();
       renderReminders();
       renderTasks();
+      loadDailyRoutine();
       updateGreeting();
       updateStats();
       restoreReminders();
