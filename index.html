@@ -450,6 +450,16 @@ hr { border:0; border-top:1px solid var(--border); margin:15px 0 }
   <div id="reminders"></div>
 </section>
 
+<!-- TASKS -->
+<section class="panel">
+  <h2>◈ TASK COMMAND CENTRE</h2>
+  <div class="row">
+    <input id="taskInput" placeholder="Add a task...">
+    <button onclick="addTask()">Add Task</button>
+  </div>
+  <div id="tasks"></div>
+</section>
+
 <!-- QUICK ACTIONS -->
 
 <section class="panel">
@@ -504,6 +514,7 @@ const STORAGE = {
   owner: "jarvis_owner",
   notes: "jarvis_notes",
   reminders: "jarvis_reminders",
+  tasks: "jarvis_tasks",
   approvals: "jarvis_approvals"
 };
 
@@ -530,6 +541,8 @@ let memories = get(STORAGE.memories, []);
 let contacts = get(STORAGE.contacts, []);
 let notes = get(STORAGE.notes, []);
 let reminders = get(STORAGE.reminders, []);
+let tasks = get(STORAGE.tasks, []);
+let activeTimer = null;
 
 let owner = get(STORAGE.owner, {
   name: "Sir",
@@ -751,6 +764,7 @@ function init() {
   renderContacts();
   renderNotes();
   renderReminders();
+  renderTasks();
   renderPermissions();
   updateStats();
   updateClock();
@@ -1402,6 +1416,86 @@ function openWebsite(url) {
 }
 
 // ==========================================
+ // TASKS AND QUICK TIMER
+// ==========================================
+
+function addTask(value) {
+  const input = $("taskInput");
+  const title = String(value || (input && input.value) || "").trim();
+  if (!title) { reply("Tell me what task to add."); return; }
+  tasks.push({ id: Date.now() + Math.random(), title, done:false, created:Date.now() });
+  put(STORAGE.tasks, tasks);
+  if (input) input.value = "";
+  renderTasks();
+  reply("Task added: " + title);
+}
+
+function renderTasks() {
+  const host = $("tasks");
+  if (!host) return;
+  host.innerHTML = "";
+  tasks.forEach(task => {
+    const row = document.createElement("div");
+    row.className = "item";
+    const label = document.createElement("span");
+    label.textContent = (task.done ? "✓ " : "○ ") + task.title;
+    if (task.done) label.style.textDecoration = "line-through";
+    const actions = document.createElement("span");
+    const toggle = document.createElement("button");
+    toggle.className = "secondary";
+    toggle.textContent = task.done ? "Undo" : "Done";
+    toggle.onclick = () => {
+      task.done = !task.done;
+      put(STORAGE.tasks, tasks);
+      renderTasks();
+    };
+    const remove = document.createElement("button");
+    remove.className = "danger";
+    remove.textContent = "Delete";
+    remove.onclick = () => {
+      tasks = tasks.filter(item => item.id !== task.id);
+      put(STORAGE.tasks, tasks);
+      renderTasks();
+    };
+    actions.append(toggle, remove);
+    row.append(label, actions);
+    host.appendChild(row);
+  });
+  if (!tasks.length) {
+    const empty = document.createElement("small");
+    empty.textContent = "No tasks yet. Say “Add task study science”.";
+    host.appendChild(empty);
+  }
+}
+
+function startQuickTimer(amount, unit) {
+  const n = Number(amount);
+  const factors = { second:1000, seconds:1000, minute:60000, minutes:60000, hour:3600000, hours:3600000 };
+  const factor = factors[String(unit).toLowerCase()];
+  if (!Number.isFinite(n) || n <= 0 || !factor || n * factor > 86400000) {
+    reply("Please choose a timer up to 24 hours.");
+    return;
+  }
+  if (activeTimer) clearTimeout(activeTimer);
+  const ms = n * factor;
+  reply("Timer started for " + n + " " + unit + ".");
+  activeTimer = setTimeout(() => {
+    activeTimer = null;
+    reply("Your timer is complete.");
+    if ("Notification" in window && Notification.permission === "granted") {
+      new Notification("JARVIS Timer", { body:"Your timer is complete." });
+    }
+  }, ms);
+}
+
+function cancelQuickTimer() {
+  if (!activeTimer) { reply("There is no active timer."); return; }
+  clearTimeout(activeTimer);
+  activeTimer = null;
+  reply("Timer cancelled.");
+}
+
+// ==========================================
 // COMMAND ENGINE
 // ==========================================
 
@@ -1451,7 +1545,7 @@ function calculateExpression(source) {
   return Number(result.toPrecision(12));
 }
 
-function runCommand(raw) {
+function runCommandBasic(raw) {
   const text = String(raw || "").trim();
 
   if (!text) return;
@@ -1669,6 +1763,73 @@ function send() {
 }
 
 // ==========================================
+// ENHANCED COMMAND ROUTER
+// ==========================================
+
+function runCommand(raw) {
+  const text = String(raw || "").trim();
+  const q = text.toLowerCase();
+  if (!text) return;
+
+  const addTaskMatch = text.match(/^(?:add task|create task|new task|remind me to)\\s+(.+)$/i);
+  if (addTaskMatch) {
+    addMessage(text, "user");
+    addTask(addTaskMatch[1]);
+    return;
+  }
+
+  if (/^(?:show|list) (?:my )?tasks$/.test(q) || q === "tasks") {
+    addMessage(text, "user");
+    const pending = tasks.filter(t => !t.done);
+    reply(pending.length ? "Your pending tasks: " + pending.map(t => t.title).join("; ") : "You have no pending tasks.");
+    return;
+  }
+
+  const timerMatch = q.match(/^(?:set )?timer for (\\d+(?:\\.\\d+)?)\\s*(seconds?|minutes?|hours?)$/);
+  if (timerMatch) {
+    addMessage(text, "user");
+    startQuickTimer(timerMatch[1], timerMatch[2]);
+    return;
+  }
+  if (q === "cancel timer" || q === "stop timer") {
+    addMessage(text, "user");
+    cancelQuickTimer();
+    return;
+  }
+
+  const conversion = q.match(/^(?:convert )?(\\d+(?:\\.\\d+)?)\\s*(km|kilometres?|kilometers?)\\s*(?:to|in)\\s*(miles?)$/);
+  if (conversion) {
+    addMessage(text, "user");
+    reply(Number(conversion[1]) + " km = " + (Number(conversion[1]) * 0.621371).toFixed(3) + " miles.");
+    return;
+  }
+  const weight = q.match(/^(?:convert )?(\\d+(?:\\.\\d+)?)\\s*(kg|kilograms?)\\s*(?:to|in)\\s*(lbs?|pounds?)$/);
+  if (weight) {
+    addMessage(text, "user");
+    reply(Number(weight[1]) + " kg = " + (Number(weight[1]) * 2.20462).toFixed(2) + " lb.");
+    return;
+  }
+  const temperature = q.match(/^(?:convert )?(\\d+(?:\\.\\d+)?)\\s*(?:degrees? )?c(?:elsius)?\\s*(?:to|in)\\s*f(?:ahrenheit)?$/);
+  if (temperature) {
+    addMessage(text, "user");
+    reply(Number(temperature[1]) + "°C = " + ((Number(temperature[1]) * 9/5) + 32).toFixed(1) + "°F.");
+    return;
+  }
+
+  if (q.startsWith("look up ") || q.startsWith("find information about ")) {
+    const query = text.replace(/^(look up |find information about )/i, "").trim();
+    addMessage(text, "user");
+    if (query) {
+      reply("I'll open a web search for " + query + ". Check the sources before relying on the information.");
+      window.open("https://www.google.com/search?q=" + encodeURIComponent(query), "_blank", "noopener");
+    } else reply("What should I look up?");
+    return;
+  }
+
+  runCommandBasic(text);
+}
+
+// ==========================================
 // BACKUP AND RESTORE
 // ==========================================
 
@@ -1680,7 +1841,8 @@ function exportData() {
     contacts,
     owner,
     notes,
-    reminders
+    reminders,
+    tasks
   };
 
   const blob = new Blob(
@@ -1727,17 +1889,20 @@ function importData(event) {
       owner = data.owner;
       notes = Array.isArray(data.notes) ? data.notes : [];
       reminders = Array.isArray(data.reminders) ? data.reminders : [];
+      tasks = Array.isArray(data.tasks) ? data.tasks : [];
 
       put(STORAGE.memories, memories);
       put(STORAGE.contacts, contacts);
       put(STORAGE.owner, owner);
       put(STORAGE.notes, notes);
       put(STORAGE.reminders, reminders);
+      put(STORAGE.tasks, tasks);
 
       renderMemories();
       renderContacts();
       renderNotes();
       renderReminders();
+      renderTasks();
       updateGreeting();
       updateStats();
       restoreReminders();
