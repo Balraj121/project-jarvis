@@ -1173,7 +1173,7 @@ function runCommand(raw) {
 
   // CALCULATOR
   else if (q.startsWith("calculate ") || q.startsWith("solve ")) {
-    const expression = text.replace(/^(calculate|solve)\\s+/i, "");
+    const expression = text.replace(/^(calculate|solve)\s+/i, "");
     try {
       reply(expression + " = " + calculateExpression(expression));
     } catch {
