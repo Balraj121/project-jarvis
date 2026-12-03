@@ -83,92 +83,33 @@ small,.muted { color:var(--muted) }
 .orb-wrap { text-align:center; padding:30px 10px }
 
 .orb {
-  width:190px;
-  height:190px;
+  width:220px;
+  height:220px;
   margin:0 auto 8px;
   position:relative;
   display:grid;
   place-items:center;
   border-radius:50%;
-  background:radial-gradient(circle at 34% 28%,#153f61 0%,#071a31 58%,#020812 100%);
-  box-shadow:0 0 28px #009ddd88,inset -18px -12px 28px #000b,inset 8px 5px 22px #42d9ff55;
+  background:radial-gradient(circle at 35% 30%,#123b59 0%,#06172b 58%,#020812 100%);
+  box-shadow:0 0 35px #009ddd66,inset -18px -12px 28px #000b,inset 8px 5px 22px #42d9ff33;
   isolation:isolate;
 }
 
-.globe-sphere {
-  width:158px;
-  height:158px;
+#networkGlobe {
+  display:block;
+  width:100%;
+  height:100%;
   border-radius:50%;
-  overflow:hidden;
-  position:relative;
-  border:1px solid #55dfffaa;
-  background:radial-gradient(circle at 32% 28%,#1a6b91,#075078 55%,#031b38 100%);
-  box-shadow:inset -22px -8px 25px #010b20,inset 8px 5px 20px #71eaff66,0 0 22px #14bfff77;
 }
 
-.globe-surface {
-  position:absolute;
-  inset:0 auto 0 0;
-  width:200%;
-  border-radius:50%;
-  background:
-    radial-gradient(ellipse at 17% 30%,#7de0a0 0 7%,transparent 7.8%),
-    radial-gradient(ellipse at 24% 39%,#55bd83 0 10%,transparent 10.8%),
-    radial-gradient(ellipse at 34% 25%,#91e6a7 0 5%,transparent 5.8%),
-    radial-gradient(ellipse at 43% 56%,#6bcf91 0 9%,transparent 9.8%),
-    radial-gradient(ellipse at 58% 35%,#8bdda0 0 8%,transparent 8.8%),
-    radial-gradient(ellipse at 69% 48%,#56bd80 0 11%,transparent 11.8%),
-    radial-gradient(ellipse at 83% 27%,#8be1a1 0 7%,transparent 7.8%),
-    radial-gradient(ellipse at 91% 62%,#62c989 0 9%,transparent 9.8%),
-    linear-gradient(90deg,#0b6790,#063b68 50%,#0b6790);
-  filter:saturate(1.15);
-  animation:globeSpin 14s linear infinite;
+@media (max-width:600px) {
+  .orb { width: min(220px, 62vw); height:min(220px,62vw) }
 }
 
-.globe-grid {
-  position:absolute;
-  inset:0;
-  border-radius:50%;
-  background:
-    repeating-linear-gradient(90deg,transparent 0 23px,#8beaff55 24px,#8beaff55 25px,transparent 26px 48px),
-    repeating-linear-gradient(0deg,transparent 0 24px,#8beaff44 25px,#8beaff44 26px,transparent 27px 49px);
-  box-shadow:inset -22px 0 25px #001329aa;
-  pointer-events:none;
+.listening .orb {
+  box-shadow:0 0 42px #39e6a0aa,inset -18px -12px 28px #000b,inset 8px 5px 22px #39e6a055;
 }
-
-.globe-shine {
-  position:absolute;
-  inset:0;
-  border-radius:50%;
-  background:linear-gradient(115deg,#ffffff35,transparent 38%,#00132955 82%);
-  pointer-events:none;
-}
-
-.globe-orbit {
-  position:absolute;
-  width:184px;
-  height:70px;
-  border:1px solid #42d9ff99;
-  border-radius:50%;
-  transform:rotate(-24deg);
-  box-shadow:0 0 9px #00bfff55;
-  pointer-events:none;
-}
-
-@keyframes globeSpin {
-  from { transform:translateX(0) }
-  to { transform:translateX(-50%) }
-}
-
-@media (prefers-reduced-motion:reduce) {
-  .globe-surface { animation:none }
-}
-
-.listening .globe-sphere {
-  box-shadow:inset -22px -8px 25px #010b20,inset 8px 5px 20px #71eaff66,0 0 32px #39e6a0aa;
-  border-color:#39e6a0;
-}
-
+ 
 .status {
   margin:18px;
   color:var(--blue);
@@ -302,13 +243,8 @@ hr { border:0; border-top:1px solid var(--border); margin:15px 0 }
 <!-- DASHBOARD -->
 
 <section class="panel orb-wrap" id="orbPanel">
-  <div class="orb" aria-label="Animated rotating globe">
-    <div class="globe-orbit"></div>
-    <div class="globe-sphere">
-      <div class="globe-surface"></div>
-      <div class="globe-grid"></div>
-      <div class="globe-shine"></div>
-    </div>
+  <div class="orb" aria-label="Rotating network globe made of connected glowing nodes">
+    <canvas id="networkGlobe" role="img" aria-label="Glowing dots connected by moving lines, rotating in a spherical network"></canvas>
   </div>
   <div class="status" id="status">SYSTEM ONLINE · READY</div>
   <div id="greeting">At your service, Sir.</div>
@@ -539,11 +475,159 @@ const SpeechRecognition =
   window.SpeechRecognition ||
   window.webkitSpeechRecognition;
 
+
+function startNetworkGlobe() {
+  const canvas = $("networkGlobe");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  const points = [];
+  const edges = [];
+  const count = 92;
+  const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+
+  for (let i = 0; i < count; i++) {
+    const y = 1 - (i / (count - 1)) * 2;
+    const radius = Math.sqrt(1 - y * y);
+    const angle = goldenAngle * i;
+    points.push({
+      x: Math.cos(angle) * radius,
+      y,
+      z: Math.sin(angle) * radius,
+      pulse: Math.random() * Math.PI * 2,
+      size: 0.7 + Math.random() * 1.25
+    });
+  }
+
+  // Each node connects to a few nearby nodes, keeping the web attached as it rotates.
+  points.forEach((point, index) => {
+    const nearest = points
+      .map((other, otherIndex) => ({
+        index: otherIndex,
+        distance: (point.x - other.x) ** 2 +
+          (point.y - other.y) ** 2 +
+          (point.z - other.z) ** 2
+      }))
+      .filter(item => item.index !== index)
+      .sort((a, b) => a.distance - b.distance)
+      .slice(0, 3 + (Math.random() > 0.55 ? 1 : 0));
+
+    nearest.forEach(item => {
+      const a = Math.min(index, item.index);
+      const b = Math.max(index, item.index);
+      if (!edges.some(edge => edge[0] === a && edge[1] === b)) edges.push([a, b]);
+    });
+  });
+
+  let width = 0;
+  let height = 0;
+  let frame = 0;
+  let rotation = 0;
+  let resizeObserver;
+
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = rect.width;
+    height = rect.height;
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  resize();
+  if ("ResizeObserver" in window) {
+    resizeObserver = new ResizeObserver(resize);
+    resizeObserver.observe(canvas);
+  } else {
+    window.addEventListener("resize", resize);
+  }
+
+  function draw() {
+    frame++;
+    rotation += 0.0045;
+    ctx.clearRect(0, 0, width, height);
+
+    const cx = width / 2;
+    const cy = height / 2;
+    const radius = Math.min(width, height) * 0.405;
+    const cos = Math.cos(rotation);
+    const sin = Math.sin(rotation);
+    const projected = points.map(point => {
+      const x = point.x * cos - point.z * sin;
+      const z = point.x * sin + point.z * cos;
+      const depth = (z + 1) / 2;
+      const perspective = 0.72 + depth * 0.28;
+      return {
+        x: cx + x * radius * perspective,
+        y: cy + point.y * radius * perspective,
+        z,
+        depth,
+        size: point.size * (0.65 + depth * 0.65)
+      };
+    });
+
+    // Soft spherical aura and a fine outer rim.
+    const glow = ctx.createRadialGradient(cx - radius * 0.3, cy - radius * 0.35, 2, cx, cy, radius * 1.25);
+    glow.addColorStop(0, "rgba(32,153,210,0.17)");
+    glow.addColorStop(0.72, "rgba(8,65,112,0.10)");
+    glow.addColorStop(1, "rgba(1,9,24,0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius * 1.22, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Lines are redrawn from the rotated node positions every frame.
+    edges.forEach(([a, b]) => {
+      const p1 = projected[a];
+      const p2 = projected[b];
+      if (p1.z < -0.22 && p2.z < -0.22) return;
+      const depth = (p1.depth + p2.depth) / 2;
+      ctx.strokeStyle = "rgba(61,207,255," + (0.08 + depth * 0.48) + ")";
+      ctx.lineWidth = 0.45 + depth * 0.75;
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.stroke();
+    });
+
+    // Glowing nodes sit on top of the moving connections.
+    projected.forEach((point, index) => {
+      if (point.z < -0.42) return;
+      const twinkle = 0.78 + Math.sin(frame * 0.035 + points[index].pulse) * 0.22;
+      const alpha = (0.28 + point.depth * 0.72) * twinkle;
+      const r = point.size * (0.72 + point.depth * 0.42);
+      ctx.fillStyle = "rgba(83,225,255," + alpha + ")";
+      ctx.shadowColor = "#35cfff";
+      ctx.shadowBlur = 4 + point.depth * 8;
+      ctx.beginPath();
+      ctx.arc(point.x, point.y, r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.shadowBlur = 0;
+
+    // A subtle central core gives the network depth without looking like a map.
+    const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius * 0.55);
+    core.addColorStop(0, "rgba(13,91,142,0.07)");
+    core.addColorStop(1, "rgba(2,10,25,0)");
+    ctx.fillStyle = core;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius * 0.55, 0, Math.PI * 2);
+    ctx.fill();
+
+    requestAnimationFrame(draw);
+  }
+
+  draw();
+}
+
 // ==========================================
 // STARTUP
 // ==========================================
 
 function init() {
+  startNetworkGlobe();
   $("ownerName").value = owner.name || "Sir";
   $("ownerPhone").value = owner.phone || "";
 
