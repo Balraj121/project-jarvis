@@ -5,196 +5,221 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#050b18">
-<title>JARVIS | Personal AI</title>
+<title>J.A.R.V.I.S ULTIMATE</title>
 
 <style>
-* {
-  box-sizing: border-box;
+:root {
+  --bg:#040a14;
+  --panel:#0b1728;
+  --panel2:#10243a;
+  --blue:#42d9ff;
+  --text:#eaf6ff;
+  --muted:#87a5bc;
+  --border:#174568;
+  --green:#39e6a0;
+  --red:#ff667d;
 }
 
+* { box-sizing:border-box }
+
 body {
-  margin: 0;
-  background: #030914;
-  color: #eaf6ff;
-  font-family: Arial, sans-serif;
+  margin:0;
+  background:radial-gradient(ellipse at top,#102b47,var(--bg) 65%);
+  color:var(--text);
+  font-family:Arial,sans-serif;
+  min-height:100vh;
 }
 
 header {
-  text-align: center;
-  padding: 25px 15px;
-  border-bottom: 1px solid #164568;
-  background: #071426;
+  padding:22px 12px;
+  text-align:center;
+  border-bottom:1px solid var(--border);
+  background:#071426dd;
 }
 
 header h1 {
-  color: #40d8ff;
-  letter-spacing: 9px;
-  font-size: 32px;
-  margin: 0;
-  text-shadow: 0 0 20px #00aaff;
+  color:var(--blue);
+  letter-spacing:9px;
+  margin:0;
+  font-size:32px;
+  text-shadow:0 0 20px #009bdc;
 }
 
 header p {
-  color: #779ab7;
-  letter-spacing: 3px;
-  font-size: 11px;
+  font-size:10px;
+  letter-spacing:4px;
+  color:var(--muted);
 }
 
-main {
-  max-width: 900px;
-  margin: auto;
-  padding: 18px;
-}
+main { max-width:1050px; margin:auto; padding:16px }
 
 .panel {
-  background: #0a1729;
-  border: 1px solid #174568;
-  border-radius: 15px;
-  padding: 18px;
-  margin-bottom: 16px;
-  box-shadow: 0 0 15px #001b35;
+  background:linear-gradient(145deg,#10233a,#081321);
+  border:1px solid var(--border);
+  border-radius:15px;
+  padding:17px;
+  margin-bottom:15px;
+  box-shadow:0 5px 25px #0005;
 }
 
 h2 {
-  color: #4bd9ff;
-  font-size: 15px;
-  letter-spacing: 2px;
+  color:var(--blue);
+  font-size:14px;
+  letter-spacing:2px;
+  margin-top:0;
 }
 
-.orb-wrap {
-  text-align: center;
-  padding: 30px 15px;
+small,.muted { color:var(--muted) }
+
+.grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+  gap:12px;
 }
+
+.orb-wrap { text-align:center; padding:25px 10px }
 
 .orb {
-  width: 155px;
-  height: 155px;
-  margin: auto;
-  border-radius: 50%;
-  border: 2px solid #42d9ff;
-  display: grid;
-  place-items: center;
-  color: #55ddff;
-  font-size: 48px;
-  box-shadow: 0 0 25px #008fc9,
-              inset 0 0 30px #0076ad;
-  animation: pulse 3s infinite;
+  width:155px;
+  height:155px;
+  border-radius:50%;
+  border:2px solid var(--blue);
+  margin:auto;
+  display:grid;
+  place-items:center;
+  color:var(--blue);
+  font-size:48px;
+  background:radial-gradient(circle,#16466a,#071321 70%);
+  box-shadow:0 0 25px #009ddd,inset 0 0 25px #0089c5;
+  animation:pulse 3s infinite;
 }
 
 @keyframes pulse {
-  50% {
-    box-shadow: 0 0 55px #00aaff,
-                inset 0 0 45px #008bc9;
-  }
+  50% { box-shadow:0 0 55px #00aaff,inset 0 0 40px #0089c5 }
+}
+
+.listening .orb {
+  border-color:var(--green);
+  box-shadow:0 0 55px #00db91,inset 0 0 35px #00a77b;
 }
 
 .status {
-  color: #56ddff;
-  margin: 20px;
-  font-size: 12px;
-  letter-spacing: 2px;
+  margin:18px;
+  color:var(--blue);
+  font-size:12px;
+  letter-spacing:2px;
 }
 
-input, button {
-  font: inherit;
-  border-radius: 9px;
-  padding: 12px;
+input,textarea,select {
+  width:100%;
+  padding:12px;
+  background:#06101e;
+  border:1px solid #214966;
+  border-radius:9px;
+  color:white;
+  margin:6px 0 12px;
+  outline:none;
+  font:inherit;
 }
 
-input {
-  width: 100%;
-  background: #06101e;
-  border: 1px solid #214966;
-  color: white;
-  margin: 5px 0 12px;
-  outline: none;
+input:focus,textarea:focus {
+  border-color:var(--blue);
+  box-shadow:0 0 8px #0079aa;
 }
 
-input:focus {
-  border-color: #42d9ff;
-  box-shadow: 0 0 8px #0079aa;
-}
+textarea { resize:vertical; min-height:75px }
 
 button {
-  background: #087eae;
-  color: white;
-  border: 0;
-  cursor: pointer;
-  margin: 4px;
-  transition: .2s;
+  background:#087eae;
+  color:white;
+  border:0;
+  border-radius:9px;
+  padding:11px 14px;
+  margin:3px;
+  cursor:pointer;
+  font:inherit;
+  transition:.2s;
 }
 
-button:hover {
-  background: #10b8e8;
-  transform: translateY(-1px);
-}
-
-.secondary {
-  background: #19334a;
-}
-
-.danger {
-  background: #71313b;
-}
+button:hover { background:#10b8e8 }
+button:active { transform:scale(.97) }
+.secondary { background:#19334a }
+.danger { background:#71313b }
+.success { background:#126c50 }
 
 .row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  display:flex;
+  gap:6px;
+  flex-wrap:wrap;
+  align-items:center;
 }
 
-.row input {
-  flex: 1;
-  min-width: 120px;
-}
+.row input { flex:1; min-width:120px }
 
 #chat {
-  height: 280px;
-  overflow-y: auto;
-  background: #040d19;
-  padding: 12px;
-  border-radius: 10px;
+  height:300px;
+  overflow-y:auto;
+  background:#040d19;
+  border-radius:10px;
+  padding:12px;
 }
 
 .msg {
-  padding: 11px;
-  margin: 8px 0;
-  border-radius: 10px;
-  white-space: pre-wrap;
-  line-height: 1.5;
+  padding:11px;
+  margin:8px 0;
+  border-radius:10px;
+  white-space:pre-wrap;
+  line-height:1.5;
+  overflow-wrap:anywhere;
 }
 
-.user {
-  background: #123b58;
-  margin-left: 15%;
-}
-
-.jarvis {
-  background: #142438;
-  margin-right: 15%;
-}
+.user { background:#123b58; margin-left:12% }
+.jarvis { background:#142438; margin-right:12% }
 
 .item {
-  padding: 10px;
-  border-bottom: 1px solid #1b354d;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  padding:10px 2px;
+  border-bottom:1px solid #1b354d;
+  flex-wrap:wrap;
 }
 
-small {
-  color: #8caec5;
+.item span { overflow-wrap:anywhere }
+
+.stat {
+  font-size:24px;
+  color:var(--blue);
+  font-weight:bold;
+  margin:8px 0;
+}
+
+.pill {
+  display:inline-block;
+  border:1px solid var(--border);
+  border-radius:30px;
+  padding:6px 11px;
+  font-size:11px;
+  color:var(--green);
 }
 
 footer {
-  text-align: center;
-  color: #56768d;
-  padding: 25px;
-  font-size: 12px;
+  text-align:center;
+  padding:25px;
+  color:var(--muted);
+  font-size:11px;
 }
 
+hr { border:0; border-top:1px solid var(--border); margin:15px 0 }
+
+@media(max-width:500px) {
+  header h1 { font-size:25px; letter-spacing:5px }
+  main { padding:10px }
+  .panel { padding:13px }
+  .orb { width:130px; height:130px }
+  #chat { height:250px }
+}
 </style>
 </head>
 
@@ -203,226 +228,318 @@ footer {
 <header>
   <h1>J.A.R.V.I.S</h1>
   <p>JUST A RATHER VERY INTELLIGENT SYSTEM</p>
+  <span class="pill">ULTIMATE PERSONAL ASSISTANT</span>
 </header>
 
 <main>
 
-<!-- MAIN SYSTEM -->
+<!-- DASHBOARD -->
 
-<section class="panel orb-wrap">
-
+<section class="panel orb-wrap" id="orbPanel">
   <div class="orb">J</div>
+  <div class="status" id="status">SYSTEM ONLINE · READY</div>
+  <div id="greeting">At your service, Sir.</div>
+  <p class="muted" id="clock"></p>
 
-  <div class="status" id="status">
-    SYSTEM ONLINE · READY
+  <div class="row" style="justify-content:center">
+    <button onclick="startVoice()">🎙 Activate Voice</button>
+    <button class="secondary" onclick="stopVoice()">Stop Listening</button>
+    <button class="secondary" onclick="toggleSpeech()">🔊 Voice On/Off</button>
   </div>
-
-  <small id="greeting">
-    At your service, Sir.
-  </small>
-
-  <div class="row" style="justify-content:center;margin-top:18px">
-
-    <button onclick="startVoice()">🎙 Speak</button>
-
-    <button class="secondary" onclick="stopVoice()">
-      Stop
-    </button>
-
-    <button class="secondary" onclick="toggleSpeech()">
-      🔊 Voice On/Off
-    </button>
-
-  </div>
-
 </section>
 
-<!-- CHAT -->
+<!-- SYSTEM STATUS -->
+
+<section class="grid">
+  <div class="panel">
+    <small>SYSTEM STATUS</small>
+    <div class="stat" id="systemStatus">ONLINE</div>
+    <small>Local command engine</small>
+  </div>
+  <div class="panel">
+    <small>SAVED MEMORIES</small>
+    <div class="stat" id="memoryCount">0</div>
+    <small>Stored on this device</small>
+  </div>
+  <div class="panel">
+    <small>CONTACTS</small>
+    <div class="stat" id="contactCount">0</div>
+    <small>Personal contacts</small>
+  </div>
+</section>
+
+<!-- CONVERSATION -->
 
 <section class="panel">
-
-  <h2>CONVERSATION</h2>
+  <h2>◈ JARVIS CONVERSATION</h2>
 
   <div id="chat">
     <div class="msg jarvis">
-      Welcome back. JARVIS systems are online.
+      Good day, Sir. JARVIS Ultimate is online.
       How may I assist you?
     </div>
   </div>
 
-  <div class="row" style="margin-top:12px">
-
-    <input
-      id="prompt"
-      placeholder="Enter your command..."
-      onkeydown="if(event.key==='Enter') send()"
-    >
-
+  <div class="row" style="margin-top:10px">
+    <input id="prompt" placeholder="Enter a command..."
+      onkeydown="if(event.key==='Enter')send()">
     <button onclick="send()">Send</button>
-
   </div>
 
+  <div class="row">
+    <button class="secondary" onclick="runCommand('Help')">Help</button>
+    <button class="secondary" onclick="runCommand('What time is it?')">Time</button>
+    <button class="secondary" onclick="runCommand('What is today date?')">Date</button>
+    <button class="secondary" onclick="runCommand('What do you remember?')">Memory</button>
+    <button class="secondary" onclick="clearChat()">Clear Chat</button>
+  </div>
 </section>
 
 <!-- MEMORY -->
 
 <section class="panel">
+  <h2>◈ LONG-TERM MEMORY</h2>
+  <small>Save information for future sessions on this browser.</small>
 
-  <h2>PERSONAL MEMORY</h2>
-
-  <small>Memories are saved in this browser.</small>
-
-  <div class="row" style="margin-top:12px">
-
-    <input
-      id="memoryInput"
-      placeholder="What should I remember?"
-    >
-
-    <button onclick="remember()">Save</button>
-
-  </div>
-
+  <input id="memoryInput" placeholder="What should I remember?">
+  <button onclick="remember()">Save Memory</button>
   <div id="memories"></div>
-
 </section>
 
-<!-- OWNER PROFILE -->
+<!-- NOTES -->
 
 <section class="panel">
+  <h2>◈ PERSONAL NOTES</h2>
+  <input id="noteTitle" placeholder="Note title">
+  <textarea id="noteContent" placeholder="Write your note..."></textarea>
+  <button onclick="addNote()">Save Note</button>
+  <div id="notes"></div>
+</section>
 
-  <h2>OWNER PROFILE</h2>
+<!-- OWNER -->
 
-  <label><small>Owner name</small></label>
-
+<section class="panel">
+  <h2>◈ OWNER PROFILE</h2>
+  <label><small>Preferred name</small></label>
   <input id="ownerName" placeholder="Your name">
 
   <label><small>Phone number</small></label>
-
-  <input id="ownerPhone" placeholder="Phone number">
+  <input id="ownerPhone" placeholder="Phone number with country code">
 
   <button onclick="saveOwner()">Save Profile</button>
-
 </section>
 
 <!-- CONTACTS -->
 
 <section class="panel">
+  <h2>◈ CONTACT MANAGEMENT</h2>
 
-  <h2>CONTACT MANAGEMENT</h2>
-
-  <div class="row">
-
-    <input id="contactName" placeholder="Contact name">
-
-    <input id="contactPhone" placeholder="Phone number">
-
-  </div>
+  <input id="contactName" placeholder="Contact name">
+  <input id="contactPhone" placeholder="Phone number with country code">
 
   <button onclick="addContact()">Add Contact</button>
-
   <div id="contacts"></div>
-
 </section>
 
-<!-- QUICK COMMANDS -->
+<!-- PERMISSIONS -->
 
 <section class="panel">
+  <h2>◈ DEVICE PERMISSIONS</h2>
+  <small>
+    Approvals are handled by your browser. You can revoke them in browser settings.
+    JARVIS only uses these features when requested.
+  </small>
 
-  <h2>QUICK COMMANDS</h2>
+  <div id="permissionList"></div>
 
-  <div class="row">
+  <hr>
 
-    <button class="secondary"
-      onclick="runCommand('What time is it?')">
-      🕒 Time
-    </button>
+  <button onclick="requestNotifications()">Enable Notifications</button>
+  <button class="secondary" onclick="getLocation()">Request Location</button>
+</section>
 
-    <button class="secondary"
-      onclick="runCommand('What is today date?')">
-      📅 Date
-    </button>
+<!-- REMINDERS -->
 
-    <button class="secondary"
-      onclick="runCommand('What do you remember?')">
-      🧠 Memory
-    </button>
+<section class="panel">
+  <h2>◈ REMINDERS</h2>
 
-    <button class="secondary"
-      onclick="runCommand('Tell me about yourself')">
-      🤖 About
-    </button>
+  <input id="reminderText" placeholder="Reminder description">
+  <label><small>Reminder date and time</small></label>
+  <input id="reminderTime" type="datetime-local">
 
-    <button class="secondary"
-      onclick="runCommand('Hello Jarvis')">
-      👋 Hello
-    </button>
+  <button onclick="addReminder()">Set Reminder</button>
+  <div id="reminders"></div>
+</section>
 
+<!-- QUICK ACTIONS -->
+
+<section class="panel">
+  <h2>◈ QUICK ACTION CENTER</h2>
+
+  <div class="grid">
+    <button onclick="openWebsite('https://www.google.com')">Google Search</button>
+    <button onclick="openWebsite('https://www.youtube.com')">YouTube</button>
+    <button onclick="openWebsite('https://www.wikipedia.org')">Wikipedia</button>
+    <button onclick="openWebsite('https://web.whatsapp.com')">WhatsApp Web</button>
+    <button onclick="openWebsite('https://mail.google.com')">Gmail</button>
+    <button onclick="openWebsite('https://github.com')">GitHub</button>
   </div>
+</section>
 
+<!-- SYSTEM CONTROLS -->
+
+<section class="panel">
+  <h2>◈ SYSTEM CONTROLS</h2>
+
+  <button class="secondary" onclick="exportData()">Export Backup</button>
+  <button class="secondary" onclick="$('importFile').click()">Import Backup</button>
+  <input type="file" id="importFile" accept=".json,application/json" hidden onchange="importData(event)">
+
+  <button class="danger" onclick="resetData()">Reset JARVIS Data</button>
+
+  <p><small>
+    Export your data regularly. Browser storage can be cleared by the user or browser.
+  </small></p>
 </section>
 
 </main>
 
 <footer>
-  PROJECT JARVIS · PERSONAL AI ASSISTANT · V2.0
+  PROJECT J.A.R.V.I.S · ULTIMATE EDITION<br>
+  PRIVATE LOCAL ASSISTANT · NO API KEYS
 </footer>
 
 <script>
 
-// =================================
-// JARVIS CORE
-// =================================
+// ==========================================
+// JARVIS ULTIMATE CORE
+// ==========================================
+
+"use strict";
 
 const $ = id => document.getElementById(id);
 
+const STORAGE = {
+  memories: "jarvis_memories",
+  contacts: "jarvis_contacts",
+  owner: "jarvis_owner",
+  notes: "jarvis_notes",
+  reminders: "jarvis_reminders",
+  approvals: "jarvis_approvals"
+};
+
 function get(key, fallback) {
   try {
-    return JSON.parse(localStorage.getItem(key)) ?? fallback;
+    const value = localStorage.getItem(key);
+    return value === null ? fallback : JSON.parse(value);
   } catch {
     return fallback;
   }
 }
 
 function put(key, value) {
-  localStorage.setItem(key, JSON.stringify(value));
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    reply("Storage is unavailable or full.");
+    return false;
+  }
 }
 
-let memories = get("jarvis_memories", []);
-let contacts = get("jarvis_contacts", []);
+let memories = get(STORAGE.memories, []);
+let contacts = get(STORAGE.contacts, []);
+let notes = get(STORAGE.notes, []);
+let reminders = get(STORAGE.reminders, []);
 
-let owner = get("jarvis_owner", {
+let owner = get(STORAGE.owner, {
   name: "Sir",
   phone: ""
 });
 
+let approvals = get(STORAGE.approvals, {});
 let voiceEnabled = true;
 let recognition = null;
+let reminderTimers = new Map();
 
-// =================================
-// INITIALIZATION
-// =================================
+const SpeechRecognition =
+  window.SpeechRecognition ||
+  window.webkitSpeechRecognition;
 
-$("ownerName").value = owner.name;
-$("ownerPhone").value = owner.phone;
+// ==========================================
+// STARTUP
+// ==========================================
 
-$("greeting").textContent =
-  "At your service, " + owner.name + ".";
+function init() {
+  $("ownerName").value = owner.name || "Sir";
+  $("ownerPhone").value = owner.phone || "";
 
-// =================================
-// SPEECH SYSTEM
-// =================================
+  updateGreeting();
+  renderMemories();
+  renderContacts();
+  renderNotes();
+  renderReminders();
+  renderPermissions();
+  updateStats();
+  updateClock();
+
+  setInterval(updateClock, 1000);
+
+  restoreReminders();
+
+  console.log("JARVIS Ultimate initialized.");
+}
+
+function updateGreeting() {
+  $("greeting").textContent =
+    "At your service, " + owner.name + ".";
+}
+
+function updateClock() {
+  $("clock").textContent =
+    new Date().toLocaleString();
+}
+
+function updateStats() {
+  $("memoryCount").textContent = memories.length;
+  $("contactCount").textContent = contacts.length;
+}
+
+// ==========================================
+// CHAT
+// ==========================================
+
+function addMessage(text, who) {
+  const element = document.createElement("div");
+  element.className = "msg " + who;
+  element.textContent = text;
+
+  $("chat").appendChild(element);
+  $("chat").scrollTop = $("chat").scrollHeight;
+}
+
+function reply(text) {
+  addMessage(text, "jarvis");
+  speak(text);
+}
+
+function clearChat() {
+  if (!confirm("Clear the conversation?")) return;
+
+  $("chat").innerHTML = "";
+  reply("Conversation cleared.");
+}
+
+// ==========================================
+// SPEECH
+// ==========================================
 
 function speak(text) {
-
-  if (!voiceEnabled) return;
-
-  if (!("speechSynthesis" in window)) return;
+  if (!voiceEnabled || !("speechSynthesis" in window)) return;
 
   speechSynthesis.cancel();
 
-  const utterance =
-    new SpeechSynthesisUtterance(text);
+  const utterance = new SpeechSynthesisUtterance(text);
 
   utterance.lang = "en-IN";
   utterance.rate = 1;
@@ -432,235 +549,500 @@ function speak(text) {
 }
 
 function toggleSpeech() {
-
   voiceEnabled = !voiceEnabled;
 
   if (!voiceEnabled) {
-    speechSynthesis.cancel();
-    reply("Voice responses disabled.");
+    if ("speechSynthesis" in window) speechSynthesis.cancel();
+    addMessage("Voice responses disabled.", "jarvis");
   } else {
     reply("Voice responses enabled.");
   }
 }
 
-// =================================
-// CHAT SYSTEM
-// =================================
+function startVoice() {
+  if (!SpeechRecognition) {
+    reply("Voice recognition is not supported by this browser. Try a supported browser.");
+    return;
+  }
 
-function addMessage(text, type) {
+  try {
+    if (recognition) recognition.stop();
 
-  const element = document.createElement("div");
+    recognition = new SpeechRecognition();
+    recognition.lang = "en-IN";
+    recognition.continuous = false;
+    recognition.interimResults = false;
 
-  element.className = "msg " + type;
+    recognition.onstart = () => {
+      $("status").textContent = "LISTENING · SPEAK NOW";
+      $("orbPanel").classList.add("listening");
+      approvals.microphone = true;
+      put(STORAGE.approvals, approvals);
+      renderPermissions();
+    };
 
-  element.textContent = text;
+    recognition.onresult = event => {
+      const words = event.results[0][0].transcript;
+      runCommand(words);
+    };
 
-  $("chat").appendChild(element);
+    recognition.onerror = event => {
+      $("status").textContent = "VOICE INPUT UNAVAILABLE";
+      console.warn("Speech recognition:", event.error);
+    };
 
-  $("chat").scrollTop =
-    $("chat").scrollHeight;
+    recognition.onend = () => {
+      $("status").textContent = "SYSTEM ONLINE · READY";
+      $("orbPanel").classList.remove("listening");
+    };
+
+    recognition.start();
+
+  } catch (error) {
+    reply("Unable to start voice recognition. Please check browser permissions.");
+  }
 }
 
-function reply(text) {
+function stopVoice() {
+  if (recognition) recognition.stop();
 
-  addMessage(text, "jarvis");
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
 
-  speak(text);
+  $("orbPanel").classList.remove("listening");
+  $("status").textContent = "SYSTEM ONLINE · READY";
 }
 
-// =================================
-// MEMORY SYSTEM
-// =================================
+// ==========================================
+// MEMORY
+// ==========================================
 
-function remember() {
-
-  const value =
-    $("memoryInput").value.trim();
-
-  if (!value) return;
+function rememberText(value) {
+  if (!value.trim()) return;
 
   memories.push({
-    text: value,
+    text: value.trim(),
     date: new Date().toLocaleString()
   });
 
-  put("jarvis_memories", memories);
+  put(STORAGE.memories, memories);
+  renderMemories();
+  updateStats();
+}
 
+function remember() {
+  const value = $("memoryInput").value.trim();
+
+  if (!value) return;
+
+  rememberText(value);
   $("memoryInput").value = "";
 
-  renderMemories();
-
-  reply("Memory saved successfully.");
+  reply("I have saved that information, " + owner.name + ".");
 }
 
 function renderMemories() {
-
   $("memories").innerHTML = "";
 
   memories.forEach((memory, index) => {
-
     const div = document.createElement("div");
-
     div.className = "item";
 
-    const span = document.createElement("span");
+    const text = document.createElement("span");
+    text.textContent = memory.text;
 
-    span.textContent = memory.text;
+    const del = document.createElement("button");
+    del.className = "danger";
+    del.textContent = "Delete";
 
-    const button = document.createElement("button");
-
-    button.textContent = "Delete";
-
-    button.className = "danger";
-
-    button.onclick = () => {
-
+    del.onclick = () => {
       memories.splice(index, 1);
-
-      put("jarvis_memories", memories);
-
+      put(STORAGE.memories, memories);
       renderMemories();
-
+      updateStats();
     };
 
-    div.append(span, button);
-
+    div.append(text, del);
     $("memories").appendChild(div);
-
   });
-
 }
 
-// =================================
-// OWNER PROFILE
-// =================================
+// ==========================================
+// OWNER
+// ==========================================
 
 function saveOwner() {
-
   owner = {
-
     name: $("ownerName").value.trim() || "Sir",
-
     phone: $("ownerPhone").value.trim()
-
   };
 
-  put("jarvis_owner", owner);
+  put(STORAGE.owner, owner);
+  updateGreeting();
 
-  $("greeting").textContent =
-    "At your service, " + owner.name + ".";
-
-  reply("Profile updated successfully.");
+  reply("Owner profile saved successfully.");
 }
 
-// =================================
-// CONTACT SYSTEM
-// =================================
+// ==========================================
+// CONTACTS
+// ==========================================
 
 function addContact() {
-
   const name = $("contactName").value.trim();
-
   const phone = $("contactPhone").value.trim();
 
   if (!name || !phone) {
-
-    reply("Please enter a name and phone number.");
-
+    reply("Please enter the contact name and phone number.");
     return;
   }
 
   contacts.push({ name, phone });
 
-  put("jarvis_contacts", contacts);
+  put(STORAGE.contacts, contacts);
 
   $("contactName").value = "";
-
   $("contactPhone").value = "";
 
   renderContacts();
+  updateStats();
 
-  reply("Contact added successfully.");
+  reply("Contact saved successfully.");
 }
 
 function renderContacts() {
-
   $("contacts").innerHTML = "";
 
   contacts.forEach((contact, index) => {
-
     const div = document.createElement("div");
-
     div.className = "item";
 
     const label = document.createElement("span");
-
-    label.textContent =
-      contact.name + " · " + contact.phone;
+    label.textContent = contact.name + " · " + contact.phone;
 
     const actions = document.createElement("span");
 
-    const whatsapp = document.createElement("button");
+    const call = document.createElement("button");
+    call.textContent = "Call";
 
+    call.onclick = () => callNumber(contact.phone, contact.name);
+
+    const whatsapp = document.createElement("button");
     whatsapp.textContent = "WhatsApp";
 
     whatsapp.onclick = () => messageContact(contact);
 
-    const remove = document.createElement("button");
+    const del = document.createElement("button");
+    del.textContent = "Delete";
+    del.className = "danger";
 
-    remove.textContent = "Delete";
-
-    remove.className = "danger";
-
-    remove.onclick = () => {
+    del.onclick = () => {
+      if (!confirm("Delete this contact?")) return;
 
       contacts.splice(index, 1);
-
-      put("jarvis_contacts", contacts);
-
+      put(STORAGE.contacts, contacts);
       renderContacts();
-
+      updateStats();
     };
 
-    actions.append(whatsapp, remove);
-
+    actions.append(call, whatsapp, del);
     div.append(label, actions);
 
     $("contacts").appendChild(div);
-
   });
+}
 
+function callNumber(phone, name) {
+  if (!confirm("Open your phone app to call " + name + "?")) return;
+
+  location.href = "tel:" + phone.replace(/[^\d+]/g, "");
 }
 
 function messageContact(contact) {
+  const message = prompt("Message for " + contact.name + ":");
 
-  const text = prompt(
-    "Enter message for " + contact.name
-  );
+  if (!message || !message.trim()) return;
 
-  if (!text || !text.trim()) return;
-
-  if (!confirm("Open WhatsApp to review and send this message?")) {
-    return;
-  }
+  if (!confirm("Open WhatsApp to review this message?")) return;
 
   const number = contact.phone.replace(/\D/g, "");
 
   window.open(
     "https://wa.me/" + number +
-    "?text=" + encodeURIComponent(text),
-    "_blank"
+    "?text=" + encodeURIComponent(message),
+    "_blank",
+    "noopener"
   );
-
 }
 
-// =================================
+// ==========================================
+// NOTES
+// ==========================================
+
+function addNote() {
+  const title = $("noteTitle").value.trim();
+  const content = $("noteContent").value.trim();
+
+  if (!title || !content) {
+    reply("Please enter a note title and content.");
+    return;
+  }
+
+  notes.push({
+    title,
+    content,
+    date: new Date().toLocaleString()
+  });
+
+  put(STORAGE.notes, notes);
+
+  $("noteTitle").value = "";
+  $("noteContent").value = "";
+
+  renderNotes();
+  reply("Your note has been saved.");
+}
+
+function renderNotes() {
+  $("notes").innerHTML = "";
+
+  notes.forEach((note, index) => {
+    const div = document.createElement("div");
+    div.className = "item";
+
+    const text = document.createElement("span");
+    text.textContent = note.title + ": " + note.content;
+
+    const del = document.createElement("button");
+    del.className = "danger";
+    del.textContent = "Delete";
+
+    del.onclick = () => {
+      notes.splice(index, 1);
+      put(STORAGE.notes, notes);
+      renderNotes();
+    };
+
+    div.append(text, del);
+    $("notes").appendChild(div);
+  });
+}
+
+// ==========================================
+// PERMISSIONS
+// ==========================================
+
+async function permissionState(name) {
+  try {
+    if (!navigator.permissions) return "Browser managed";
+
+    const result = await navigator.permissions.query({ name });
+    return result.state;
+  } catch {
+    return "Not available";
+  }
+}
+
+async function renderPermissions() {
+  const mic = await permissionState("microphone");
+  const locationState = await permissionState("geolocation");
+  const notificationState = "Notification" in window
+    ? Notification.permission
+    : "Not supported";
+
+  const entries = [
+    ["Microphone", mic],
+    ["Location", locationState],
+    ["Notifications", notificationState]
+  ];
+
+  $("permissionList").innerHTML = "";
+
+  entries.forEach(([name, state]) => {
+    const div = document.createElement("div");
+    div.className = "item";
+
+    const label = document.createElement("span");
+    label.textContent = name;
+
+    const value = document.createElement("span");
+    value.className = "pill";
+    value.textContent = state;
+
+    div.append(label, value);
+    $("permissionList").appendChild(div);
+  });
+}
+
+async function requestNotifications() {
+  if (!("Notification" in window)) {
+    reply("Notifications are not supported in this browser.");
+    return;
+  }
+
+  try {
+    const permission = await Notification.requestPermission();
+
+    approvals.notifications = permission === "granted";
+    put(STORAGE.approvals, approvals);
+
+    renderPermissions();
+
+    if (permission === "granted") {
+      new Notification("JARVIS", {
+        body: "Notifications are enabled."
+      });
+
+      reply("Notifications enabled.");
+    } else {
+      reply("Notification permission was not granted.");
+    }
+  } catch {
+    reply("Unable to request notification permission.");
+  }
+}
+
+function getLocation() {
+  if (!navigator.geolocation) {
+    reply("Location services are not supported.");
+    return;
+  }
+
+  if (!confirm("Allow JARVIS to request your current location?")) return;
+
+  navigator.geolocation.getCurrentPosition(
+    position => {
+      const lat = position.coords.latitude.toFixed(4);
+      const lon = position.coords.longitude.toFixed(4);
+
+      reply(
+        "Location received. Latitude " + lat +
+        ", longitude " + lon +
+        ". Your coordinates are not saved by JARVIS."
+      );
+    },
+    () => reply("Location access was denied or unavailable."),
+    { enableHighAccuracy: false, timeout: 10000 }
+  );
+}
+
+// ==========================================
+// REMINDERS
+// ==========================================
+
+function addReminder() {
+  const text = $("reminderText").value.trim();
+  const time = $("reminderTime").value;
+
+  if (!text || !time) {
+    reply("Enter a reminder and date.");
+    return;
+  }
+
+  const timestamp = new Date(time).getTime();
+
+  if (!Number.isFinite(timestamp) || timestamp <= Date.now()) {
+    reply("Please choose a future time.");
+    return;
+  }
+
+  reminders.push({
+    id: Date.now() + Math.random(),
+    text,
+    time: timestamp,
+    done: false
+  });
+
+  put(STORAGE.reminders, reminders);
+
+  $("reminderText").value = "";
+  $("reminderTime").value = "";
+
+  renderReminders();
+  scheduleReminder(reminders[reminders.length - 1]);
+
+  reply("Reminder saved. It will alert while this page is running.");
+}
+
+function scheduleReminder(reminder) {
+  if (reminder.done || reminder.time <= Date.now()) return;
+
+  const delay = reminder.time - Date.now();
+
+  // Browser timers have a maximum reliable delay.
+  const timer = setTimeout(() => {
+    const current = reminders.find(r => r.id === reminder.id);
+
+    if (!current || current.done) return;
+
+    current.done = true;
+    put(STORAGE.reminders, reminders);
+    renderReminders();
+
+    reply("Reminder: " + current.text);
+
+    if ("Notification" in window && Notification.permission === "granted") {
+      new Notification("JARVIS Reminder", { body: current.text });
+    }
+  }, Math.min(delay, 2147480000));
+
+  reminderTimers.set(reminder.id, timer);
+}
+
+function restoreReminders() {
+  reminders.forEach(reminder => {
+    if (!reminder.done && reminder.time > Date.now()) {
+      scheduleReminder(reminder);
+    }
+  });
+}
+
+function renderReminders() {
+  $("reminders").innerHTML = "";
+
+  reminders.forEach((reminder, index) => {
+    const div = document.createElement("div");
+    div.className = "item";
+
+    const label = document.createElement("span");
+
+    label.textContent =
+      reminder.text + " · " +
+      new Date(reminder.time).toLocaleString() +
+      (reminder.done ? " · Completed" : "");
+
+    const del = document.createElement("button");
+    del.textContent = "Delete";
+    del.className = "danger";
+
+    del.onclick = () => {
+      clearTimeout(reminderTimers.get(reminder.id));
+      reminderTimers.delete(reminder.id);
+
+      reminders.splice(index, 1);
+      put(STORAGE.reminders, reminders);
+      renderReminders();
+    };
+
+    div.append(label, del);
+    $("reminders").appendChild(div);
+  });
+}
+
+// ==========================================
+// WEBSITE SHORTCUTS
+// ==========================================
+
+function openWebsite(url) {
+  if (!confirm("Open this website?")) return;
+
+  window.open(url, "_blank", "noopener");
+}
+
+// ==========================================
 // COMMAND ENGINE
-// =================================
+// ==========================================
 
 function runCommand(raw) {
-
-  const text = raw.trim();
+  const text = String(raw || "").trim();
 
   if (!text) return;
 
@@ -668,248 +1050,300 @@ function runCommand(raw) {
 
   const q = text.toLowerCase();
 
-  // REMEMBER
+  // GREETINGS
 
-  if (
-    q.startsWith("remember that ") ||
-    q.startsWith("remember ")
-  ) {
-
-    const value = text.replace(
-      /^remember( that)? /i, ""
-    );
-
-    memories.push({
-      text: value,
-      date: new Date().toLocaleString()
-    });
-
-    put("jarvis_memories", memories);
-
-    renderMemories();
-
-    reply("Certainly. I have saved that information.");
-
+  if (/^(hi|hello|hey|hello jarvis|hi jarvis)\b/.test(q)) {
+    reply("Hello, " + owner.name + ". All systems are ready.");
   }
 
-  // MEMORY
+  // HELP
 
-  else if (
-    q.includes("what do you remember") ||
-    q.includes("my memories")
-  ) {
-
-    if (!memories.length) {
-
-      reply("I don't have any saved memories yet.");
-
-    } else {
-
-      reply(
-        "Here is what I remember: " +
-        memories.map(m => m.text).join(". ")
-      );
-
-    }
-
+  else if (q === "help" || q.includes("what can you do")) {
+    reply(
+      "Here are my available commands:\n" +
+      "• What time is it?\n" +
+      "• What is today's date?\n" +
+      "• Remember that [information]\n" +
+      "• What do you remember?\n" +
+      "• Forget my memories\n" +
+      "• Call the owner\n" +
+      "• What are my contacts?\n" +
+      "• Show my notes\n" +
+      "• Show my reminders\n" +
+      "• Tell me about yourself\n" +
+      "• Open Google\n" +
+      "• Open YouTube\n" +
+      "• Help"
+    );
   }
 
   // TIME
 
   else if (q.includes("time")) {
-
-    reply(
-      "The current time is " +
-      new Date().toLocaleTimeString()
-    );
-
+    reply("The time is " + new Date().toLocaleTimeString() + ".");
   }
 
   // DATE
 
-  else if (
-    q.includes("date") ||
-    q.includes("today")
-  ) {
-
-    reply(
-      "Today's date is " +
-      new Date().toLocaleDateString()
-    );
-
+  else if (q.includes("date") || q.includes("what day")) {
+    reply("Today is " + new Date().toLocaleDateString() + ".");
   }
 
-  // GREETING
+  // REMEMBER
 
-  else if (
-    q.includes("hello") ||
-    q.includes("hi jarvis")
-  ) {
+  else if (q.startsWith("remember that ") || q.startsWith("remember ")) {
+    const value = text.replace(/^remember( that)? /i, "");
+
+    if (value) {
+      rememberText(value);
+      reply("Certainly, " + owner.name + ". I have remembered that.");
+    }
+  }
+
+  // READ MEMORY
+
+  else if (q.includes("what do you remember") || q.includes("my memories")) {
+    reply(
+      memories.length
+        ? "Here is what I remember: " +
+          memories.map(m => m.text).join(". ")
+        : "I don't have any saved memories yet."
+    );
+  }
+
+  // DELETE MEMORY
+
+  else if (q === "forget my memories" || q === "delete all memories") {
+    if (confirm("Delete all saved memories?")) {
+      memories = [];
+      put(STORAGE.memories, memories);
+      renderMemories();
+      updateStats();
+      reply("Saved memories have been cleared.");
+    }
+  }
+
+  // OWNER CALL
+
+  else if (q.includes("call the owner") || q === "call me") {
+    if (owner.phone) callNumber(owner.phone, owner.name);
+    else reply("Please save your phone number in the owner profile.");
+  }
+
+  // CONTACTS
+
+  else if (q.includes("my contacts") || q.includes("show contacts")) {
+    reply(
+      contacts.length
+        ? "Your contacts are: " +
+          contacts.map(c => c.name).join(", ")
+        : "You have no saved contacts."
+    );
+  }
+
+  // NOTES
+
+  else if (q.includes("show my notes") || q === "notes") {
+    reply(
+      notes.length
+        ? "Your notes: " +
+          notes.map(n => n.title + ": " + n.content).join(". ")
+        : "You have no saved notes."
+    );
+  }
+
+  // REMINDERS
+
+  else if (q.includes("show my reminders") || q === "reminders") {
+    const pending = reminders.filter(r => !r.done);
 
     reply(
-      "Hello, " + owner.name +
-      ". All systems are operational."
+      pending.length
+        ? "Your reminders: " +
+          pending.map(r => r.text).join(". ")
+        : "You have no pending reminders."
     );
+  }
 
+  // OWNER PROFILE
+
+  else if (q.includes("my name")) {
+    reply("Your saved profile name is " + owner.name + ".");
+  }
+
+  // OPEN WEBSITES
+
+  else if (q.includes("open google")) {
+    openWebsite("https://www.google.com");
+    reply("Opening Google.");
+  }
+
+  else if (q.includes("open youtube")) {
+    openWebsite("https://www.youtube.com");
+    reply("Opening YouTube.");
+  }
+
+  else if (q.includes("open whatsapp")) {
+    openWebsite("https://web.whatsapp.com");
+    reply("Opening WhatsApp Web.");
+  }
+
+  else if (q.includes("open wikipedia")) {
+    openWebsite("https://www.wikipedia.org");
+    reply("Opening Wikipedia.");
   }
 
   // ABOUT
 
   else if (q.includes("about yourself")) {
-
     reply(
-      "I am JARVIS, your personal assistant. " +
-      "I can remember information, respond to voice, " +
-      "manage contacts and execute offline commands."
+      "I am JARVIS Ultimate, your local personal assistant. " +
+      "I can manage memories, contacts, notes, reminders, " +
+      "voice input, speech output and approved browser actions. " +
+      "I operate without an external AI API."
     );
-
   }
 
-  // HELP
+  // STATUS
 
-  else if (
-    q.includes("help") ||
-    q.includes("what can you do")
-  ) {
-
+  else if (q.includes("system status")) {
     reply(
-      "I can tell you the time and date, save memories, " +
-      "manage contacts, and respond to voice commands."
+      "JARVIS is online. " +
+      memories.length + " memories, " +
+      contacts.length + " contacts and " +
+      notes.length + " notes are saved."
     );
-
   }
 
-  // CLEAR CHAT
-
-  else if (q === "clear chat") {
-
-    $("chat").innerHTML = "";
-
-    reply("Conversation cleared.");
-
-  }
-
-  // UNKNOWN COMMAND
+  // UNKNOWN
 
   else {
-
     reply(
       "I heard you, " + owner.name +
-      ". This command is not available in my offline command system yet."
+      ". I don't have a built-in command for that yet. " +
+      "Say Help to hear my available commands."
     );
-
   }
-
 }
-
-// =================================
-// SEND MESSAGE
-// =================================
 
 function send() {
-
   const value = $("prompt").value;
-
   $("prompt").value = "";
-
   runCommand(value);
-
 }
 
-// =================================
-// VOICE RECOGNITION
-// =================================
+// ==========================================
+// BACKUP AND RESTORE
+// ==========================================
 
-function startVoice() {
+function exportData() {
+  const data = {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    memories,
+    contacts,
+    owner,
+    notes,
+    reminders
+  };
 
-  const SpeechRecognition =
-    window.SpeechRecognition ||
-    window.webkitSpeechRecognition;
+  const blob = new Blob(
+    [JSON.stringify(data, null, 2)],
+    { type: "application/json" }
+  );
 
-  if (!SpeechRecognition) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
 
-    reply(
-      "Speech recognition is unavailable in this browser."
-    );
+  link.href = url;
+  link.download = "jarvis-backup.json";
+  link.click();
 
+  URL.revokeObjectURL(url);
+
+  reply("Backup file created.");
+}
+
+function importData(event) {
+  const file = event.target.files[0];
+
+  if (!file) return;
+
+  const reader = new FileReader();
+
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+
+      if (
+        !data ||
+        !Array.isArray(data.memories) ||
+        !Array.isArray(data.contacts) ||
+        typeof data.owner !== "object"
+      ) {
+        throw new Error("Invalid backup format");
+      }
+
+      if (!confirm("Import backup and replace current saved data?")) return;
+
+      memories = data.memories;
+      contacts = data.contacts;
+      owner = data.owner;
+      notes = Array.isArray(data.notes) ? data.notes : [];
+      reminders = Array.isArray(data.reminders) ? data.reminders : [];
+
+      put(STORAGE.memories, memories);
+      put(STORAGE.contacts, contacts);
+      put(STORAGE.owner, owner);
+      put(STORAGE.notes, notes);
+      put(STORAGE.reminders, reminders);
+
+      renderMemories();
+      renderContacts();
+      renderNotes();
+      renderReminders();
+      updateGreeting();
+      updateStats();
+      restoreReminders();
+
+      reply("Backup imported successfully.");
+
+    } catch {
+      reply("That backup file could not be imported.");
+    }
+  };
+
+  reader.readAsText(file);
+  event.target.value = "";
+}
+
+// ==========================================
+// RESET
+// ==========================================
+
+function resetData() {
+  if (!confirm("This will permanently delete JARVIS data stored in this browser. Continue?")) {
     return;
   }
 
-  if (recognition) {
-    recognition.stop();
+  if (!confirm("Final confirmation: delete memories, contacts, notes, reminders and profile?")) {
+    return;
   }
 
-  recognition = new SpeechRecognition();
+  Object.values(STORAGE).forEach(key => localStorage.removeItem(key));
 
-  recognition.lang = "en-IN";
+  reminderTimers.forEach(timer => clearTimeout(timer));
+  reminderTimers.clear();
 
-  recognition.continuous = false;
-
-  recognition.interimResults = false;
-
-  recognition.onstart = () => {
-
-    $("status").textContent =
-      "LISTENING · SPEAK NOW";
-
-  };
-
-  recognition.onresult = event => {
-
-    const words =
-      event.results[0][0].transcript;
-
-    $("status").textContent =
-      "COMMAND RECEIVED";
-
-    runCommand(words);
-
-  };
-
-  recognition.onerror = () => {
-
-    $("status").textContent =
-      "VOICE INPUT ERROR";
-
-  };
-
-  recognition.onend = () => {
-
-    $("status").textContent =
-      "SYSTEM ONLINE · READY";
-
-  };
-
-  recognition.start();
-
+  location.reload();
 }
 
-function stopVoice() {
+// ==========================================
+// START
+// ==========================================
 
-  if (recognition) {
-    recognition.stop();
-  }
-
-  if ("speechSynthesis" in window) {
-    speechSynthesis.cancel();
-  }
-
-  $("status").textContent =
-    "SYSTEM ONLINE · READY";
-
-}
-
-// =================================
-// START JARVIS
-// =================================
-
-renderMemories();
-
-renderContacts();
-
-console.log("JARVIS V2 initialized successfully.");
+init();
 
 </script>
-
 </body>
 </html>
