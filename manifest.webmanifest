@@ -1,0 +1,11 @@
+{
+  "name": "J.A.R.V.I.S Free Edition",
+  "short_name": "JARVIS",
+  "description": "A free, local-first personal assistant.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#040a14",
+  "theme_color": "#050b18",
+  "icons": []
+}
