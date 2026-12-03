@@ -7,5 +7,18 @@
   "display": "standalone",
   "background_color": "#040a14",
   "theme_color": "#050b18",
-  "icons": []
+  "icons": [
+    {
+      "src": "./icons/jarvis.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/jarvis.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
 }
