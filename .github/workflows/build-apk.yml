@@ -1,0 +1,47 @@
+name: Build JARVIS APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/build-apk.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Cordova
+        run: npm install -g cordova
+      - name: Create Android wrapper
+        run: |
+          cordova create jarvis com.balraj.jarvis JARVIS
+          cd jarvis
+          cordova platform add android@14
+          cat > config.xml <<'EOF'
+          <?xml version='1.0' encoding='utf-8'?>
+          <widget id="com.balraj.jarvis" version="1.0.0" xmlns="http://www.w3.org/ns/widgets" xmlns:cdv="http://cordova.apache.org/ns/1.0">
+            <name>JARVIS</name>
+            <description>JARVIS personal assistant</description>
+            <content src="https://balraj121.github.io/project-jarvis/" />
+            <access origin="*" />
+            <allow-navigation href="https://balraj121.github.io/*" />
+            <preference name="AndroidXEnabled" value="true" />
+            <preference name="DisallowOverscroll" value="true" />
+          </widget>
+          EOF
+          cordova build android --debug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: JARVIS-Android-APK
+          path: jarvis/platforms/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
