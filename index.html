@@ -1,0 +1,289 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#050b18">
+<title>JARVIS | Personal AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#050b18;color:#eaf5ff;font-family:Arial,sans-serif}
+header{padding:20px;text-align:center;border-bottom:1px solid #163b59}
+header h1{margin:0;color:#42cfff;letter-spacing:8px;font-size:30px}
+header p{color:#7196b3;font-size:12px;letter-spacing:3px}
+main{max-width:850px;margin:auto;padding:20px}
+.panel{background:#0b1728;border:1px solid #174365;border-radius:16px;padding:18px;margin-bottom:16px}
+.orb-wrap{text-align:center;padding:22px}
+.orb{width:145px;height:145px;border-radius:50%;margin:auto;border:2px solid #42cfff;box-shadow:0 0 20px #087cae,inset 0 0 25px #087cae;display:grid;place-items:center;color:#66ddff;font-size:38px;animation:pulse 3s infinite}
+@keyframes pulse{50%{box-shadow:0 0 42px #087cae,inset 0 0 35px #087cae}}
+.status{color:#6ddcff;font-size:12px;letter-spacing:2px;margin:18px}
+h2{font-size:15px;color:#65d7ff;letter-spacing:2px}
+input,button{font:inherit;border-radius:9px;padding:12px}
+input{width:100%;background:#06101e;color:white;border:1px solid #214966;margin:5px 0 12px}
+button{background:#087eae;color:white;border:0;cursor:pointer;margin:4px}
+button:hover{background:#10a6d9}
+.secondary{background:#19334a}
+.danger{background:#71313b}
+#chat{height:260px;overflow-y:auto;background:#06101e;padding:12px;border-radius:10px}
+.msg{padding:10px;margin:8px 0;border-radius:10px;white-space:pre-wrap;line-height:1.5}
+.user{background:#123b58;margin-left:15%}
+.jarvis{background:#142438;margin-right:15%}
+small{color:#8caec5}
+.item{padding:9px;border-bottom:1px solid #1b354d;display:flex;justify-content:space-between;gap:8px;align-items:center}
+footer{text-align:center;color:#56768d;padding:20px;font-size:12px}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+.row input{flex:1;min-width:120px}
+</style>
+</head>
+<body>
+<header>
+<h1>J.A.R.V.I.S</h1>
+<p>JUST A RATHER VERY INTELLIGENT SYSTEM</p>
+</header>
+<main>
+<section class="panel orb-wrap">
+<div class="orb">J</div>
+<div class="status" id="status">SYSTEM ONLINE · READY</div>
+<div><small>At your service, Sir.</small></div>
+<div class="row" style="justify-content:center;margin-top:15px">
+<button onclick="startVoice()">🎙 Speak</button>
+<button class="secondary" onclick="stopVoice()">Stop listening</button>
+<button class="secondary" onclick="toggleSpeech()">🔊 Voice on/off</button>
+</div>
+</section>
+
+<section class="panel">
+<h2>CONVERSATION</h2>
+<div id="chat"><div class="msg jarvis">Good day, Sir. JARVIS is ready. How may I assist you?</div></div>
+<div class="row" style="margin-top:10px">
+<input id="prompt" placeholder="Talk to JARVIS, Sir..." onkeydown="if(event.key==='Enter')send()">
+<button onclick="send()">Send</button>
+</div>
+</section>
+
+<section class="panel">
+<h2>PERSONAL MEMORY</h2>
+<p><small>Remember information on this device's browser.</small></p>
+<div class="row">
+<input id="memoryInput" placeholder="Something to remember...">
+<button onclick="remember()">Remember</button>
+</div>
+<div id="memories"></div>
+</section>
+
+<section class="panel">
+<h2>OWNER PROFILE</h2>
+<label><small>How JARVIS addresses you</small></label>
+<input id="ownerName" value="Sir">
+<label><small>Owner's phone number</small></label>
+<input id="ownerPhone" placeholder="+91XXXXXXXXXX">
+<button onclick="saveOwner()">Save profile</button>
+<p><small>Profile is stored locally. It is not secure identity verification.</small></p>
+</section>
+
+<section class="panel">
+<h2>CONTACTS</h2>
+<div class="row">
+<input id="contactName" placeholder="Contact name">
+<input id="contactPhone" placeholder="Phone with country code">
+</div>
+<button onclick="addContact()">Add contact</button>
+<div id="contacts"></div>
+</section>
+
+<section class="panel">
+<h2>QUICK COMMANDS</h2>
+<div class="row">
+<button class="secondary" onclick="runCommand('What do you remember?')">My memories</button>
+<button class="secondary" onclick="runCommand('What time is it?')">Time</button>
+<button class="secondary" onclick="runCommand('Tell me about yourself')">About JARVIS</button>
+<button class="secondary" onclick="runCommand('Call the owner')">Call owner</button>
+</div>
+</section>
+</main>
+<footer>PROJECT JARVIS · PERSONAL ASSISTANT · V0.1</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const get = (key,fallback) => {
+ try{return JSON.parse(localStorage.getItem(key))??fallback}
+ catch{return fallback}
+};
+const put = (key,value) => localStorage.setItem(key,JSON.stringify(value));
+
+let memories=get("jarvis_memories",[]);
+let contacts=get("jarvis_contacts",[]);
+let owner=get("jarvis_owner",{name:"Sir",phone:""});
+let voiceEnabled=true;
+let recognition=null;
+
+$("ownerName").value=owner.name;
+$("ownerPhone").value=owner.phone;
+
+function speak(text){
+ if(!voiceEnabled||!("speechSynthesis" in window))return;
+ speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(text);
+ u.rate=1;
+ speechSynthesis.speak(u);
+}
+function reply(text){
+ addMessage(text,"jarvis");
+ speak(text);
+}
+function addMessage(text,who){
+ const el=document.createElement("div");
+ el.className="msg "+who;
+ el.textContent=text;
+ $("chat").appendChild(el);
+ $("chat").scrollTop=$("chat").scrollHeight;
+}
+function remember(){
+ const value=$("memoryInput").value.trim();
+ if(!value)return;
+ memories.push({text:value,date:new Date().toLocaleString()});
+ put("jarvis_memories",memories);
+ $("memoryInput").value="";
+ renderMemories();
+ reply("I have saved that memory on this device, Sir.");
+}
+function renderMemories(){
+ $("memories").innerHTML="";
+ memories.forEach((m,i)=>{
+ const div=document.createElement("div");
+ div.className="item";
+ const span=document.createElement("span");
+ span.textContent=m.text;
+ const btn=document.createElement("button");
+ btn.className="danger";
+ btn.textContent="Delete";
+ btn.onclick=()=>{
+ memories.splice(i,1);
+ put("jarvis_memories",memories);
+ renderMemories();
+ };
+ div.append(span,btn);
+ $("memories").appendChild(div);
+ });
+}
+function saveOwner(){
+ owner={name:$("ownerName").value.trim()||"Sir",phone:$("ownerPhone").value.trim()};
+ put("jarvis_owner",owner);
+ reply("Owner profile updated. At your service, "+owner.name+".");
+}
+function addContact(){
+ const name=$("contactName").value.trim();
+ const phone=$("contactPhone").value.trim();
+ if(!name||!phone){reply("Please enter both a name and phone number, Sir.");return}
+ contacts.push({name,phone});
+ put("jarvis_contacts",contacts);
+ $("contactName").value="";
+ $("contactPhone").value="";
+ renderContacts();
+ reply("Contact added, Sir.");
+}
+function renderContacts(){
+ $("contacts").innerHTML="";
+ contacts.forEach((c,i)=>{
+ const div=document.createElement("div");
+ div.className="item";
+ const label=document.createElement("span");
+ label.textContent=c.name+" · "+c.phone;
+ const actions=document.createElement("span");
+ const call=document.createElement("button");
+ call.textContent="Call";
+ call.onclick=()=>callNumber(c.phone,c.name);
+ const msg=document.createElement("button");
+ msg.textContent="WhatsApp";
+ msg.onclick=()=>messageContact(c);
+ const del=document.createElement("button");
+ del.textContent="×";
+ del.className="danger";
+ del.onclick=()=>{
+ contacts.splice(i,1);
+ put("jarvis_contacts",contacts);
+ renderContacts();
+ };
+ actions.append(call,msg,del);
+ div.append(label,actions);
+ $("contacts").appendChild(div);
+ });
+}
+function callNumber(phone,name){
+ if(!confirm("Open your phone app to call "+name+" at "+phone+"?"))return;
+ location.href="tel:"+phone.replace(/[^\d+]/g,"");
+}
+function messageContact(c){
+ const text=prompt("Enter WhatsApp message for "+c.name+":");
+ if(text===null||!text.trim())return;
+ if(!confirm("Open WhatsApp with this message for "+c.name+"?"))return;
+ const number=c.phone.replace(/\D/g,"");
+ window.open("https://wa.me/"+number+"?text="+encodeURIComponent(text),"_blank");
+}
+function runCommand(raw){
+ const text=raw.trim();
+ if(!text)return;
+ addMessage(text,"user");
+ const q=text.toLowerCase();
+ if(q.startsWith("remember that ")||q.startsWith("remember ")){
+ const value=text.replace(/^remember( that)? /i,"");
+ memories.push({text:value,date:new Date().toLocaleString()});
+ put("jarvis_memories",memories);
+ renderMemories();
+ reply("Certainly, "+owner.name+". I have remembered: "+value);
+ }else if(q.includes("what do you remember")||q.includes("my memories")){
+ reply(memories.length?"Here is what I remember, "+owner.name+": "+memories.map(m=>m.text).join("; "):"I do not have any saved memories yet, "+owner.name+".");
+ }else if(q.includes("call the owner")||q==="call me"){
+ if(owner.phone)callNumber(owner.phone,"the owner");
+ else reply("Please add the owner's phone number first, Sir.");
+ }else if(q.includes("what time")){
+ reply("The local time is "+new Date().toLocaleTimeString()+", "+owner.name+".");
+ }else if(q.includes("what date")||q.includes("today's date")){
+ reply("Today is "+new Date().toLocaleDateString()+", "+owner.name+".");
+ }else if(q.includes("tell me about yourself")){
+ reply("I am JARVIS, your personal assistant prototype. I can store local memories, speak and open communication apps with your permission.");
+ }else if(q.includes("hello")||q.includes("hi jarvis")){
+ reply("Hello, "+owner.name+". Always a pleasure.");
+ }else{
+ reply("I understand, "+owner.name+". My offline command system is still developing. A real AI brain will be added in a later version.");
+ }
+}
+function send(){
+ const value=$("prompt").value;
+ $("prompt").value="";
+ runCommand(value);
+}
+function toggleSpeech(){
+ voiceEnabled=!voiceEnabled;
+ if(!voiceEnabled)speechSynthesis.cancel();
+ else speak("Voice responses enabled, Sir.");
+}
+function startVoice(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){reply("Speech recognition is not supported in this browser. Please try a supported browser.");return}
+ if(recognition)recognition.stop();
+ recognition=new SR();
+ recognition.lang="en-IN";
+ recognition.continuous=false;
+ recognition.interimResults=false;
+ recognition.onstart=()=>{$("status").textContent="LISTENING · SPEAK NOW"};
+ recognition.onresult=e=>{
+ const words=e.results[0][0].transcript;
+ $("status").textContent="COMMAND RECEIVED";
+ runCommand(words);
+ };
+ recognition.onerror=()=>{$("status").textContent="VOICE INPUT UNAVAILABLE"};
+ recognition.onend=()=>{$("status").textContent="SYSTEM ONLINE · READY"};
+ recognition.start();
+}
+function stopVoice(){
+ if(recognition)recognition.stop();
+ if("speechSynthesis" in window)speechSynthesis.cancel();
+ $("status").textContent="SYSTEM ONLINE · READY";
+}
+renderMemories();
+renderContacts();
+</script>
+</body>
+</html>
