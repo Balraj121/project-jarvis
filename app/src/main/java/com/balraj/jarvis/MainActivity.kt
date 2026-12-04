@@ -139,6 +139,101 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         setContentView(page)
     }
 
+    private fun showCloudSyncDialog() {
+        val form = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(24, 8, 24, 0)
+        }
+        fun field(hintText: String, secret: Boolean = false): EditText = EditText(this).apply {
+            hint = hintText
+            setSingleLine(true)
+            if (secret) inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        val apiKeyField = field("Firebase Web API key").apply {
+            setText(prefs.getString("firebase_api_key", ""))
+        }
+        val projectField = field("Firebase project ID").apply {
+            setText(prefs.getString("firebase_project_id", ""))
+        }
+        val emailField = field("Cloud account email").apply {
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+        }
+        val passwordField = field("Cloud account password", true)
+        form.addView(apiKeyField, matchWrap())
+        form.addView(projectField, matchWrap())
+        form.addView(emailField, matchWrap())
+        form.addView(passwordField, matchWrap())
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("J.A.R.V.I.S CLOUD SYNC")
+            .setMessage("Enter your Firebase project details, then create a cloud account or sign in. Your password is sent directly to Firebase Authentication and is not saved by JARVIS.")
+            .setView(form)
+            .setNegativeButton("CANCEL", null)
+            .setNeutralButton("CREATE ACCOUNT", null)
+            .setPositiveButton("SIGN IN", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                connectCloud(apiKeyField.text.toString(), projectField.text.toString(),
+                    emailField.text.toString(), passwordField.text.toString(), false, dialog)
+            }
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                connectCloud(apiKeyField.text.toString(), projectField.text.toString(),
+                    emailField.text.toString(), passwordField.text.toString(), true, dialog)
+            }
+        }
+        dialog.show()
+    }
+
+    private fun connectCloud(apiKey: String, projectId: String, email: String, password: String,
+                             createAccount: Boolean, dialog: AlertDialog) {
+        val cleanKey = apiKey.trim()
+        val cleanProject = projectId.trim()
+        val cleanEmail = email.trim().lowercase(Locale.ROOT)
+        if (cleanKey.isBlank() || cleanProject.isBlank() ||
+            !android.util.Patterns.EMAIL_ADDRESS.matcher(cleanEmail).matches() || password.length < 6) {
+            Toast.makeText(this, "Enter the Firebase API key, project ID, valid email and password (6+ characters).",
+                Toast.LENGTH_LONG).show()
+            return
+        }
+        prefs.edit().putString("firebase_api_key", cleanKey)
+            .putString("firebase_project_id", cleanProject).apply()
+        dialog.dismiss()
+        status.text = "CONNECTING TO FIREBASE..."
+        aiExecutor.execute {
+            try {
+                val client = CloudSyncClient(cleanKey, cleanProject)
+                if (createAccount) client.createAccount(cleanEmail, password)
+                else client.signIn(cleanEmail, password)
+                val synced = mutableMapOf<String, CloudRoutine>()
+                for (offset in 0..1) {
+                    val key = routineKey(offset)
+                    val date = key.removePrefix("routines_")
+                    val local = prefs.getStringSet(key, emptySet())?.toList().orEmpty()
+                    val localTime = prefs.getLong("routine_updated_$date", 0L)
+                    synced[key] = client.syncRoutine(date, local, localTime)
+                }
+                runOnUiThread {
+                    synced.forEach { (key, cloud) ->
+                        val date = key.removePrefix("routines_")
+                        prefs.edit().putStringSet(key, cloud.tasks.toSet())
+                            .putLong("routine_updated_$date", cloud.updatedAt).apply()
+                    }
+                    loadRoutinesForSelectedDay()
+                    renderRoutines()
+                    status.text = "CLOUD SYNC COMPLETE  •  " + cleanEmail
+                    speak("Cloud account connected. Your routines are synchronized.")
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    status.text = "CLOUD SYNC FAILED"
+                    AlertDialog.Builder(this).setTitle("CLOUD SYNC ERROR")
+                        .setMessage(e.message ?: "Check your Firebase setup and internet connection.")
+                        .setPositiveButton("OK", null).show()
+                }
+            }
+        }
+    }
+
     private fun passwordHash(password: String, salt: ByteArray): String {
         val spec = PBEKeySpec(password.toCharArray(), salt, 60000, 256)
         val bytes = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
@@ -163,7 +258,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setTextColor(Color.rgb(89, 220, 255))
         }
         content.addView(title, matchWrap())
-        content.addView(makeButton("LOG OUT") { prefs.edit().putBoolean("logged_in", false).apply(); showLoginScreen() }, matchWrap())
+        content.addView(makeButton("LOG OUT") { prefs.edit().putBoolean("logged_in", false).apply(); showLoginScreen() }, matchWrap())\n        content.addView(makeButton("CLOUD ACCOUNT / SYNC") { showCloudSyncDialog() }, matchWrap())
         content.addView(OrbView(this), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 330))
         status = TextView(this).apply {
             text = "SYSTEM ONLINE  •  READY"
@@ -248,7 +343,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun saveRoutines() {
-        prefs.edit().putStringSet(routineKey(), routines.toSet()).apply()
+        val date = routineKey().removePrefix("routines_")\n        prefs.edit().putStringSet(routineKey(), routines.toSet())\n            .putLong("routine_updated_$date", System.currentTimeMillis()).apply()
         status.text = "SAVED ON THIS DEVICE  •  " + routines.size + " TASK(S)"
     }
 
