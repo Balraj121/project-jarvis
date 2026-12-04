@@ -298,7 +298,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun matchWrap() = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 8 }
 
     override fun onDestroy() {
-        aiExecutor.shutdownNow()\n        if (::speech.isInitialized) speech.shutdown()
+        aiExecutor.shutdownNow()
+        if (::speech.isInitialized) speech.shutdown()
         super.onDestroy()
     }
 
