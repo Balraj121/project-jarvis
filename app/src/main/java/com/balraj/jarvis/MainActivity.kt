@@ -345,7 +345,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private fun saveRoutines() {
         val date = routineKey().removePrefix("routines_")
-        prefs.edit().putStringSet(routineKey(), routines.toSet())\n            .putLong("routine_updated_$date", System.currentTimeMillis()).apply()
+        prefs.edit().putStringSet(routineKey(), routines.toSet())
+            .putLong("routine_updated_$date", System.currentTimeMillis()).apply()
         status.text = "SAVED ON THIS DEVICE  •  " + routines.size + " TASK(S)"
     }
 
