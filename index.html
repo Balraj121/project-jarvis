@@ -1151,16 +1151,16 @@ function saveOwner() {
     phone: $("ownerPhone").value.trim()
   };
 
-  try {
-    put(STORAGE.owner, nextOwner);
-    owner = nextOwner;
-    updateGreeting();
-    showProfileSaveNotice("✓ Profile saved successfully on this device.");
-    reply("Owner profile saved successfully.");
-  } catch (error) {
-    showProfileSaveNotice("Could not save your profile. Please check your device storage and try again.", true);
+  if (!put(STORAGE.owner, nextOwner)) {
+    showProfileSaveNotice("Could not save your profile. Check device storage and try again.", true);
     reply("I couldn't save the owner profile. Please try again.");
+    return;
   }
+
+  owner = nextOwner;
+  updateGreeting();
+  showProfileSaveNotice("✓ Profile saved successfully on this device.");
+  reply("Owner profile saved successfully.");
 }
 
 // ==========================================
@@ -1176,9 +1176,12 @@ function addContact() {
     return;
   }
 
-  contacts.push({ name, phone });
-
-  put(STORAGE.contacts, contacts);
+  const nextContacts = contacts.concat({ name, phone });
+  if (!put(STORAGE.contacts, nextContacts)) {
+    reply("I couldn't save that contact. Check device storage and try again.");
+    return;
+  }
+  contacts = nextContacts;
 
   $("contactName").value = "";
   $("contactPhone").value = "";
@@ -1267,13 +1270,16 @@ function addNote() {
     return;
   }
 
-  notes.push({
+  const nextNotes = notes.concat({
     title,
     content,
     date: new Date().toLocaleString()
   });
-
-  put(STORAGE.notes, notes);
+  if (!put(STORAGE.notes, nextNotes)) {
+    reply("I couldn't save your note. Check device storage and try again.");
+    return;
+  }
+  notes = nextNotes;
 
   $("noteTitle").value = "";
   $("noteContent").value = "";
@@ -1425,22 +1431,26 @@ function addReminder() {
     return;
   }
 
-  reminders.push({
+  const reminder = {
     id: Date.now() + Math.random(),
     text,
     time: timestamp,
     done: false
-  });
-
-  put(STORAGE.reminders, reminders);
+  };
+  const nextReminders = reminders.concat(reminder);
+  if (!put(STORAGE.reminders, nextReminders)) {
+    reply("I couldn't save that reminder. Check device storage and try again.");
+    return;
+  }
+  reminders = nextReminders;
 
   $("reminderText").value = "";
   $("reminderTime").value = "";
 
   renderReminders();
-  scheduleReminder(reminders[reminders.length - 1]);
+  scheduleReminder(reminder);
 
-  reply("Reminder saved. It will alert while this page is running.");
+  reply("Reminder saved. Alerts work while JARVIS is running; your browser may pause them when the app is closed.");
 }
 
 function scheduleReminder(reminder) {
@@ -1537,8 +1547,19 @@ function addTask(value) {
   const input = $("taskInput");
   const title = String(value || (input && input.value) || "").trim();
   if (!title) { reply("Tell me what task to add."); return; }
-  tasks.push({ id: Date.now() + Math.random(), title, done:false, created:Date.now() });
-  put(STORAGE.tasks, tasks);
+
+  const nextTasks = tasks.concat({
+    id: Date.now() + Math.random(),
+    title,
+    done: false,
+    created: Date.now()
+  });
+  if (!put(STORAGE.tasks, nextTasks)) {
+    reply("I couldn't save that task. Check device storage and try again.");
+    return;
+  }
+  tasks = nextTasks;
+
   if (input) input.value = "";
   renderTasks();
   reply("Task added: " + title);
@@ -1949,7 +1970,7 @@ function runCommand(raw) {
 
 function exportData() {
   const data = {
-    version: 1,
+    version: 2,
     exportedAt: new Date().toISOString(),
     memories,
     contacts,
@@ -1978,41 +1999,113 @@ function exportData() {
 }
 
 function importData(event) {
-  const file = event.target.files[0];
-
+  const file = event.target.files && event.target.files[0];
   if (!file) return;
 
-  const reader = new FileReader();
+  // Keep imports bounded so an accidental huge file cannot freeze the app.
+  if (file.size > 2 * 1024 * 1024) {
+    reply("That backup is too large. Choose a JARVIS backup under 2 MB.");
+    event.target.value = "";
+    return;
+  }
 
+  const reader = new FileReader();
   reader.onload = () => {
     try {
       const data = JSON.parse(reader.result);
-
-      if (
-        !data ||
-        !Array.isArray(data.memories) ||
-        !Array.isArray(data.contacts) ||
-        typeof data.owner !== "object"
-      ) {
+      if (!data || typeof data !== "object" ||
+          !Array.isArray(data.memories) ||
+          !Array.isArray(data.contacts) ||
+          !data.owner || typeof data.owner !== "object" ||
+          Array.isArray(data.owner)) {
         throw new Error("Invalid backup format");
+      }
+
+      const nextMemories = data.memories.filter(item =>
+        item && typeof item.text === "string"
+      ).map(item => ({
+        text: item.text.slice(0, 10000),
+        date: typeof item.date === "string" ? item.date : ""
+      }));
+      const nextContacts = data.contacts.filter(item =>
+        item && typeof item.name === "string" && typeof item.phone === "string"
+      ).map(item => ({
+        name: item.name.slice(0, 200),
+        phone: item.phone.slice(0, 40)
+      }));
+      const nextOwner = {
+        name: typeof data.owner.name === "string" ? data.owner.name.slice(0, 100) : "Sir",
+        phone: typeof data.owner.phone === "string" ? data.owner.phone.slice(0, 40) : ""
+      };
+      const nextNotes = Array.isArray(data.notes) ? data.notes.filter(item =>
+        item && typeof item.title === "string" && typeof item.content === "string"
+      ).map(item => ({
+        title: item.title.slice(0, 300),
+        content: item.content.slice(0, 20000),
+        date: typeof item.date === "string" ? item.date : ""
+      })) : [];
+      const nextReminders = Array.isArray(data.reminders) ? data.reminders.filter(item =>
+        item && typeof item.text === "string" && Number.isFinite(Number(item.time))
+      ).map((item, index) => ({
+        id: Number.isFinite(Number(item.id)) ? Number(item.id) : Date.now() + index,
+        text: item.text.slice(0, 1000),
+        time: Number(item.time),
+        done: item.done === true
+      })) : [];
+      const nextTasks = Array.isArray(data.tasks) ? data.tasks.filter(item =>
+        item && typeof item.title === "string"
+      ).map((item, index) => ({
+        id: Number.isFinite(Number(item.id)) ? Number(item.id) : Date.now() + index,
+        title: item.title.slice(0, 1000),
+        done: item.done === true,
+        created: Number.isFinite(Number(item.created)) ? Number(item.created) : Date.now()
+      })) : [];
+      const nextRoutines = {};
+      if (data.routines && typeof data.routines === "object" && !Array.isArray(data.routines)) {
+        Object.entries(data.routines).forEach(([date, plan]) => {
+          if (/^\\d{4}-\\d{2}-\\d{2}$/.test(date) && typeof plan === "string") {
+            nextRoutines[date] = plan.slice(0, 20000);
+          }
+        });
       }
 
       if (!confirm("Import backup and replace current saved data?")) return;
 
-      memories = data.memories;
-      contacts = data.contacts;
-      owner = data.owner;
-      notes = Array.isArray(data.notes) ? data.notes : [];
-      reminders = Array.isArray(data.reminders) ? data.reminders : [];
-      tasks = Array.isArray(data.tasks) ? data.tasks : [];
-      routines = data.routines && typeof data.routines === "object" ? data.routines : {};
+      // Write all records before changing in-memory state. If storage fails,
+      // restore the previous values so the import does not leave mixed data.
+      const entries = [
+        [STORAGE.memories, nextMemories],
+        [STORAGE.contacts, nextContacts],
+        [STORAGE.owner, nextOwner],
+        [STORAGE.notes, nextNotes],
+        [STORAGE.reminders, nextReminders],
+        [STORAGE.tasks, nextTasks],
+        [STORAGE.routines, nextRoutines]
+      ];
+      const previous = entries.map(([key]) => [key, localStorage.getItem(key)]);
+      try {
+        entries.forEach(([key, value]) => localStorage.setItem(key, JSON.stringify(value)));
+      } catch (storageError) {
+        previous.forEach(([key, value]) => {
+          try {
+            if (value === null) localStorage.removeItem(key);
+            else localStorage.setItem(key, value);
+          } catch (rollbackError) {
+            console.warn("JARVIS backup rollback could not restore", key, rollbackError);
+          }
+        });
+        throw storageError;
+      }
 
-      put(STORAGE.memories, memories);
-      put(STORAGE.contacts, contacts);
-      put(STORAGE.owner, owner);
-      put(STORAGE.notes, notes);
-      put(STORAGE.reminders, reminders);
-      put(STORAGE.tasks, tasks);
+      reminderTimers.forEach(timer => clearTimeout(timer));
+      reminderTimers.clear();
+      memories = nextMemories;
+      contacts = nextContacts;
+      owner = nextOwner;
+      notes = nextNotes;
+      reminders = nextReminders;
+      tasks = nextTasks;
+      routines = nextRoutines;
 
       renderMemories();
       renderContacts();
@@ -2024,15 +2117,21 @@ function importData(event) {
       updateStats();
       restoreReminders();
 
-      reply("Backup imported successfully.");
+      reply("Backup imported and saved successfully. Browser permissions must still be granted separately.");
 
-    } catch {
-      reply("That backup file could not be imported.");
+    } catch (error) {
+      console.warn("JARVIS backup import failed:", error);
+      reply("That backup could not be imported. Your existing saved data has been kept.");
+    } finally {
+      event.target.value = "";
     }
   };
 
+  reader.onerror = () => {
+    reply("I couldn't read that backup file.");
+    event.target.value = "";
+  };
   reader.readAsText(file);
-  event.target.value = "";
 }
 
 // ==========================================
