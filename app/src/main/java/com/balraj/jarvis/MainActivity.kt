@@ -23,6 +23,10 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Calendar
 import java.util.Locale
+import android.util.Base64
+import java.security.SecureRandom
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.PBEKeySpec
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -44,7 +48,102 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         super.onCreate(savedInstanceState)
         speech = TextToSpeech(this, this)
         loadRoutinesForSelectedDay()
-        buildScreen()
+        if (prefs.getBoolean("account_created", false)) showLoginScreen() else showSignupScreen()
+    }
+
+    private fun showSignupScreen() {
+        showAuthForm("CREATE YOUR J.A.R.V.I.S ACCOUNT", "Create account") { name, email, password ->
+            if (name.isBlank() || email.isBlank() || !android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+                Toast.makeText(this, "Enter a valid name and email.", Toast.LENGTH_LONG).show()
+                return@showAuthForm
+            }
+            if (password.length < 8) {
+                Toast.makeText(this, "Use a password with at least 8 characters.", Toast.LENGTH_LONG).show()
+                return@showAuthForm
+            }
+            val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+            val hash = passwordHash(password, salt)
+            prefs.edit()
+                .putBoolean("account_created", true)
+                .putString("account_name", name.trim())
+                .putString("account_email", email.trim().lowercase(Locale.ROOT))
+                .putString("account_salt", Base64.encodeToString(salt, Base64.NO_WRAP))
+                .putString("account_hash", hash)
+                .putBoolean("logged_in", true)
+                .apply()
+            Toast.makeText(this, "Account created on this phone.", Toast.LENGTH_LONG).show()
+            buildScreen()
+        }
+    }
+
+    private fun showLoginScreen() {
+        showAuthForm("WELCOME BACK", "Log in") { _, email, password ->
+            val savedEmail = prefs.getString("account_email", "").orEmpty()
+            val saltText = prefs.getString("account_salt", null)
+            val savedHash = prefs.getString("account_hash", null)
+            if (email.trim().lowercase(Locale.ROOT) == savedEmail && saltText != null && savedHash != null &&
+                passwordHash(password, Base64.decode(saltText, Base64.NO_WRAP)) == savedHash) {
+                prefs.edit().putBoolean("logged_in", true).apply()
+                buildScreen()
+            } else {
+                Toast.makeText(this, "Email or password is incorrect.", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun showAuthForm(heading: String, actionLabel: String, onSubmit: (String, String, String) -> Unit) {
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(28, 32, 28, 32)
+            setBackgroundColor(Color.rgb(3, 10, 21))
+        }
+        page.addView(TextView(this).apply {
+            text = "J.A.R.V.I.S"; textSize = 30f; gravity = Gravity.CENTER
+            letterSpacing = .24f; setTextColor(Color.rgb(89, 220, 255))
+        }, matchWrap())
+        page.addView(TextView(this).apply {
+            text = heading; textSize = 16f; gravity = Gravity.CENTER
+            setTextColor(Color.WHITE); setPadding(0, 18, 0, 24)
+        }, matchWrap())
+        val name = EditText(this).apply {
+            hint = "Full name"; setTextColor(Color.WHITE); setHintTextColor(Color.GRAY)
+            setSingleLine(true); setPadding(14, 8, 14, 8)
+            setBackgroundColor(Color.rgb(13, 31, 49))
+        }
+        val email = EditText(this).apply {
+            hint = "Email address"; setTextColor(Color.WHITE); setHintTextColor(Color.GRAY)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+            setSingleLine(true); setPadding(14, 8, 14, 8)
+            setBackgroundColor(Color.rgb(13, 31, 49))
+        }
+        val password = EditText(this).apply {
+            hint = "Password (8+ characters)"; setTextColor(Color.WHITE); setHintTextColor(Color.GRAY)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setSingleLine(true); setPadding(14, 8, 14, 8)
+            setBackgroundColor(Color.rgb(13, 31, 49))
+        }
+        if (heading == "CREATE YOUR J.A.R.V.I.S ACCOUNT") page.addView(name, LinearLayout.LayoutParams(-1, 54).apply { bottomMargin = 12 })
+        page.addView(email, LinearLayout.LayoutParams(-1, 54).apply { bottomMargin = 12 })
+        page.addView(password, LinearLayout.LayoutParams(-1, 54).apply { bottomMargin = 16 })
+        page.addView(makeButton(actionLabel) { onSubmit(name.text.toString(), email.text.toString(), password.text.toString()) }, matchWrap())
+        if (heading == "CREATE YOUR J.A.R.V.I.S ACCOUNT") {
+            page.addView(makeButton("ALREADY HAVE AN ACCOUNT? LOG IN") { showLoginScreen() }, matchWrap())
+        } else {
+            page.addView(makeButton("CREATE A NEW ACCOUNT") { showSignupScreen() }, matchWrap())
+        }
+        page.addView(TextView(this).apply {
+            text = "Local account • Stored only on this device"; textSize = 11f
+            gravity = Gravity.CENTER; setTextColor(Color.rgb(105, 135, 155)); setPadding(0, 24, 0, 0)
+        }, matchWrap())
+        setContentView(page)
+    }
+
+    private fun passwordHash(password: String, salt: ByteArray): String {
+        val spec = PBEKeySpec(password.toCharArray(), salt, 60000, 256)
+        val bytes = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+        spec.clearPassword()
+        return Base64.encodeToString(bytes, Base64.NO_WRAP)
     }
 
     private fun buildScreen() {
@@ -64,6 +163,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setTextColor(Color.rgb(89, 220, 255))
         }
         content.addView(title, matchWrap())
+        content.addView(makeButton("LOG OUT") { prefs.edit().putBoolean("logged_in", false).apply(); showLoginScreen() }, matchWrap())
         content.addView(OrbView(this), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 330))
         status = TextView(this).apply {
             text = "SYSTEM ONLINE  •  READY"
