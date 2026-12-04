@@ -258,7 +258,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setTextColor(Color.rgb(89, 220, 255))
         }
         content.addView(title, matchWrap())
-        content.addView(makeButton("LOG OUT") { prefs.edit().putBoolean("logged_in", false).apply(); showLoginScreen() }, matchWrap())\n        content.addView(makeButton("CLOUD ACCOUNT / SYNC") { showCloudSyncDialog() }, matchWrap())
+        content.addView(makeButton("LOG OUT") { prefs.edit().putBoolean("logged_in", false).apply(); showLoginScreen() }, matchWrap())
+        content.addView(makeButton("CLOUD ACCOUNT / SYNC") { showCloudSyncDialog() }, matchWrap())
         content.addView(OrbView(this), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 330))
         status = TextView(this).apply {
             text = "SYSTEM ONLINE  •  READY"
@@ -343,7 +344,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun saveRoutines() {
-        val date = routineKey().removePrefix("routines_")\n        prefs.edit().putStringSet(routineKey(), routines.toSet())\n            .putLong("routine_updated_$date", System.currentTimeMillis()).apply()
+        val date = routineKey().removePrefix("routines_")
+        prefs.edit().putStringSet(routineKey(), routines.toSet())\n            .putLong("routine_updated_$date", System.currentTimeMillis()).apply()
         status.text = "SAVED ON THIS DEVICE  •  " + routines.size + " TASK(S)"
     }
 
