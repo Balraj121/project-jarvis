@@ -17,6 +17,8 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
+import java.util.concurrent.Executors
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Calendar
@@ -32,6 +34,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private val routines = mutableListOf<String>()
     private var dayOffset = 0
     private val voiceRequest = 401
+    private var geminiKey: String? = null
+    private lateinit var aiInput: EditText
+    private lateinit var aiOutput: TextView
+    private val aiExecutor = Executors.newSingleThreadExecutor()
+    private val aiHistory = mutableListOf<Pair<String, String>>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -94,6 +101,24 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         routineList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 10, 0, 0) }
         content.addView(routineList, matchWrap())
         content.addView(makeButton("READ MY DAY") { speak(dailySummary()) }, matchWrap())
+        content.addView(TextView(this).apply {
+            text = "J.A.R.V.I.S  //  AI CORE"; textSize = 15f; letterSpacing = .16f
+            setTextColor(Color.rgb(89, 220, 255)); setPadding(0, 28, 0, 10)
+        }, matchWrap())
+        aiOutput = TextView(this).apply {
+            text = "AI CORE STANDBY\\nConnect your Gemini key to begin intelligent conversations."
+            textSize = 13f; setTextColor(Color.rgb(190, 220, 235))
+            setPadding(14, 14, 14, 14); setBackgroundColor(Color.rgb(8, 24, 40))
+        }
+        content.addView(aiOutput, matchWrap())
+        aiInput = EditText(this).apply {
+            hint = "Ask JARVIS anything..."
+            setHintTextColor(Color.GRAY); setTextColor(Color.WHITE); textSize = 14f
+            setBackgroundColor(Color.rgb(13, 31, 49)); setPadding(12, 4, 12, 4)
+        }
+        content.addView(aiInput, LinearLayout.LayoutParams(-1, 52))
+        content.addView(makeButton("CONNECT AI KEY") { showApiKeyDialog() }, matchWrap())
+        content.addView(makeButton("SEND TO JARVIS") { sendToAi() }, matchWrap())
         content.addView(TextView(this).apply {
             text = "Your routines stay on this device. Voice input uses the speech service available on your phone."
             textSize = 11f; setTextColor(Color.rgb(105, 135, 155)); gravity = Gravity.CENTER
@@ -193,7 +218,64 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             when {
                 "call me" in command || "call jarvis" in command -> showIncomingCall()
                 "read" in command && ("routine" in command || "day" in command) -> speak(dailySummary())
-                else -> speak("I heard you say: $spoken. Try saying Jarvis call me, or read my routine.")
+                else -> { if (geminiKey != null) sendPromptToAi(spoken) else speak("I heard you say: $spoken. Connect your AI key to enable intelligent conversations.") }
+            }
+        }
+    }
+
+    private fun showApiKeyDialog() {
+        val field = EditText(this).apply {
+            hint = "Paste Gemini API key"
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setSingleLine(true)
+        }
+        AlertDialog.Builder(this)
+            .setTitle("CONNECT GEMINI AI")
+            .setMessage("Your key stays in memory only and is cleared when JARVIS closes. Do not share your key.")
+            .setView(field)
+            .setPositiveButton("CONNECT") { _, _ ->
+                val key = field.text.toString().trim()
+                if (key.isNotEmpty()) {
+                    geminiKey = key
+                    aiOutput.text = "AI CORE CONNECTED\\nGemini is ready. Ask me something."
+                    status.text = "AI CORE CONNECTED"
+                } else Toast.makeText(this, "Enter a key to connect.", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("CANCEL", null)
+            .show()
+    }
+
+    private fun sendToAi() {
+        val prompt = aiInput.text.toString().trim()
+        if (prompt.isEmpty()) return
+        aiInput.text.clear()
+        sendPromptToAi(prompt)
+    }
+
+    private fun sendPromptToAi(prompt: String) {
+        val key = geminiKey
+        if (key.isNullOrBlank()) {
+            aiOutput.text = "AI CORE OFFLINE\\nTap CONNECT AI KEY to enable conversations."
+            return
+        }
+        aiOutput.text = "YOU  ›  $prompt\\n\\nJ.A.R.V.I.S  ›  THINKING..."
+        status.text = "AI CORE PROCESSING"
+        aiExecutor.execute {
+            try {
+                val answer = GeminiClient(key).reply(prompt, aiHistory.toList())
+                aiHistory.add("user" to prompt)
+                aiHistory.add("model" to answer)
+                while (aiHistory.size > 12) aiHistory.removeAt(0)
+                runOnUiThread {
+                    aiOutput.text = "YOU  ›  $prompt\\n\\nJ.A.R.V.I.S  ›  $answer"
+                    status.text = "AI CORE ONLINE"
+                    speak(answer)
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    aiOutput.text = "AI CORE ERROR\\n${e.message ?: "Please check your connection and API key."}"
+                    status.text = "AI CORE CONNECTION ERROR"
+                }
             }
         }
     }
@@ -216,7 +298,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun matchWrap() = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 8 }
 
     override fun onDestroy() {
-        if (::speech.isInitialized) speech.shutdown()
+        aiExecutor.shutdownNow()\n        if (::speech.isInitialized) speech.shutdown()
         super.onDestroy()
     }
 
