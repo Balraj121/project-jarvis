@@ -2,11 +2,13 @@ package com.balraj.jarvis
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.role.RoleManager
 import android.content.Intent
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.os.Bundle
+import android.os.Build
 import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
 import android.view.Gravity
@@ -38,6 +40,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private val routines = mutableListOf<String>()
     private var dayOffset = 0
     private val voiceRequest = 401
+    private val assistantRoleRequest = 402
     private var geminiKey: String? = null
     private lateinit var aiInput: EditText
     private lateinit var aiOutput: TextView
@@ -48,7 +51,44 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         super.onCreate(savedInstanceState)
         speech = TextToSpeech(this, this)
         loadRoutinesForSelectedDay()
-        if (prefs.getBoolean("account_created", false)) showLoginScreen() else showSignupScreen()
+        if (intent?.action == Intent.ACTION_ASSIST && prefs.getBoolean("logged_in", false)) {
+            buildScreen()
+            window.decorView.post { startVoiceInput() }
+        } else if (prefs.getBoolean("account_created", false)) showLoginScreen() else showSignupScreen()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.action == Intent.ACTION_ASSIST) {
+            if (prefs.getBoolean("logged_in", false)) {
+                buildScreen()
+                window.decorView.post { startVoiceInput() }
+            } else {
+                showLoginScreen()
+            }
+        }
+    }
+
+    private fun requestDefaultAssistant() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            AlertDialog.Builder(this)
+                .setTitle("ANDROID ASSISTANT SETTING")
+                .setMessage("Automatic assistant selection requires Android 10 or newer. You can still open J.A.R.V.I.S normally on this phone.")
+                .setPositiveButton("OK", null).show()
+            return
+        }
+        val roleManager = getSystemService(RoleManager::class.java)
+        if (roleManager == null || !roleManager.isRoleAvailable(RoleManager.ROLE_ASSISTANT)) {
+            Toast.makeText(this, "This Android version does not offer the assistant role.", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (roleManager.isRoleHeld(RoleManager.ROLE_ASSISTANT)) {
+            Toast.makeText(this, "J.A.R.V.I.S is already your default assistant.", Toast.LENGTH_LONG).show()
+            status.text = "DEFAULT PHONE ASSISTANT ACTIVE"
+            return
+        }
+        startActivityForResult(roleManager.createRequestRoleIntent(RoleManager.ROLE_ASSISTANT), assistantRoleRequest)
     }
 
     private fun showSignupScreen() {
@@ -258,6 +298,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setTextColor(Color.rgb(89, 220, 255))
         }
         content.addView(title, matchWrap())
+        content.addView(makeButton("MAKE J.A.R.V.I.S DEFAULT ASSISTANT") { requestDefaultAssistant() }, matchWrap())
         content.addView(makeButton("LOG OUT") { prefs.edit().putBoolean("logged_in", false).apply(); showLoginScreen() }, matchWrap())
         content.addView(makeButton("CLOUD ACCOUNT / SYNC") { showCloudSyncDialog() }, matchWrap())
         content.addView(OrbView(this), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 330))
@@ -409,6 +450,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     @Deprecated("Activity result callback retained for broad Android compatibility")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == assistantRoleRequest) {
+            val granted = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+                getSystemService(RoleManager::class.java)?.isRoleHeld(RoleManager.ROLE_ASSISTANT) == true
+            status.text = if (granted) "DEFAULT PHONE ASSISTANT ACTIVE" else "DEFAULT ASSISTANT NOT CHANGED"
+            Toast.makeText(this, if (granted) "J.A.R.V.I.S is now your default assistant." else "Assistant selection was not approved.",
+                Toast.LENGTH_LONG).show()
+            return
+        }
         if (requestCode == voiceRequest && resultCode == RESULT_OK) {
             val spoken = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
             status.text = "HEARD: $spoken"
