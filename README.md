@@ -13,6 +13,7 @@ The upstream repository's README displays an MIT badge while its checked-in LICE
 ## Android prototype features in this branch
 
 - Dark, responsive Android interface with a continuously rotating blue globe/orb.
+- Android default-assistant role request and ACTION_ASSIST handling; when Android invokes J.A.R.V.I.S as the assistant, it opens and starts voice input.
 - Tap-to-speak speech input using the Android speech-recognition service available on the device.
 - Android text-to-speech replies.
 - Daily routine list and spoken day summary.
@@ -22,7 +23,8 @@ The upstream repository's README displays an MIT badge while its checked-in LICE
 
 ## Current limitations
 
-- The microphone is activated by tapping the control. Always-on wake-word listening is not enabled.
+- The microphone is activated by tapping the control or when Android launches the app through its assistant action. Always-on wake-word listening is not enabled.
+- The user must approve J.A.R.V.I.S in Android's default assistant role prompt; availability and invocation gestures depend on the phone manufacturer and Android version.
 - A genuine incoming phone call requires a telephony/calling provider and is not simulated by the in-app briefing.
 - The local J.A.R.V.I.S profile login remains device-local. Firebase cloud sign-in is a separate account used to synchronize routines.
 - Firebase sync requires the user to create a Firebase project, enable Email/Password Authentication, create Firestore, and publish `firebase/firestore.rules`. See [FIREBASE_SETUP.md](FIREBASE_SETUP.md).
