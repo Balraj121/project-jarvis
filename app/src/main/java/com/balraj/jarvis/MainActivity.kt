@@ -19,6 +19,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import java.text.SimpleDateFormat
 import java.util.Date
+import java.util.Calendar
 import java.util.Locale
 import kotlin.math.cos
 import kotlin.math.sin
@@ -29,12 +30,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var routineList: LinearLayout
     private val prefs by lazy { getSharedPreferences("jarvis_data", MODE_PRIVATE) }
     private val routines = mutableListOf<String>()
+    private var dayOffset = 0
     private val voiceRequest = 401
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         speech = TextToSpeech(this, this)
-        routines.addAll(prefs.getStringSet("routines", emptySet())?.toList()?.sorted() ?: emptyList())
+        loadRoutinesForSelectedDay()
         buildScreen()
     }
 
@@ -70,6 +72,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             text = "DAILY ROUTINE"; textSize = 15f; letterSpacing = .16f
             setTextColor(Color.rgb(89, 220, 255)); setPadding(0, 28, 0, 10)
         }, matchWrap())
+        val dayRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        dayRow.addView(makeButton("TODAY") { selectDay(0) }, LinearLayout.LayoutParams(0, 48, 1f))
+        dayRow.addView(makeButton("TOMORROW") { selectDay(1) }, LinearLayout.LayoutParams(0, 48, 1f))
+        content.addView(dayRow, matchWrap())
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val input = EditText(this).apply {
             hint = "Add today's task or time"
@@ -117,15 +123,41 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun saveRoutines() {
-        prefs.edit().putStringSet("routines", routines.toSet()).apply()
+        prefs.edit().putStringSet(routineKey(), routines.toSet()).apply()
         status.text = "SAVED ON THIS DEVICE  •  " + routines.size + " TASK(S)"
     }
 
+    private fun routineKey(offset: Int = dayOffset): String {
+        val calendar = Calendar.getInstance()
+        calendar.add(Calendar.DAY_OF_YEAR, offset)
+        return "routines_" + SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(calendar.time)
+    }
+
+    private fun loadRoutinesForSelectedDay() {
+        routines.clear()
+        routines.addAll(prefs.getStringSet(routineKey(), emptySet())?.toList()?.sorted() ?: emptyList())
+    }
+
+    private fun selectDay(offset: Int) {
+        dayOffset = offset
+        loadRoutinesForSelectedDay()
+        renderRoutines()
+        status.text = if (offset == 0) "EDITING TODAY'S ROUTINE" else "EDITING TOMORROW'S ROUTINE"
+    }
+
     private fun dailySummary(): String {
-        val day = SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(Date())
-        return if (routines.isEmpty()) "Good day. It is $day. You have not added any tasks for today yet."
-        else "Good day. Here is your routine for $day. " +
-            routines.mapIndexed { i, s -> "Task " + (i + 1) + ": " + s + "." }.joinToString(" ") + " You can do this."
+        val today = prefs.getStringSet(routineKey(0), emptySet())?.toList()?.sorted().orEmpty()
+        val tomorrow = prefs.getStringSet(routineKey(1), emptySet())?.toList()?.sorted().orEmpty()
+        val todayLabel = SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(Date())
+        val tomorrowCalendar = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, 1) }
+        val tomorrowLabel = SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(tomorrowCalendar.time)
+        fun tasks(items: List<String>): String =
+            if (items.isEmpty()) "No tasks added." else items.mapIndexed { i, task ->
+                "Task " + (i + 1) + ": " + task + "."
+            }.joinToString(" ")
+        return "Good day. Here is your briefing. Today's routine for $todayLabel: " +
+            tasks(today) + " Tomorrow's routine for $tomorrowLabel: " + tasks(tomorrow) +
+            " Have a productive day."
     }
 
     private fun showIncomingCall() {
