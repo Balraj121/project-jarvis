@@ -23,3 +23,11 @@ This is a native Android adaptation; it does not execute macOS-only Python or sy
 
 
 Voice activation: open Jarvis, enable the Voice activation switch, grant microphone permission, then say “Hey Jarvis”. Listening remains active only while the app is in the foreground; it stops when you leave the app.
+
+## Background wake phrase
+
+Enable the “Listen for Hey Jarvis” switch while Jarvis is open and grant microphone permission. Android starts a microphone foreground service with an ongoing notification. The service is designed to continue while the screen is locked and when the activity is swiped away from Recents.
+
+This is not guaranteed on every device: Android speech-recognition providers may stop long-running sessions, and battery management can terminate services. Do not force-stop Jarvis. On Vivo/Funtouch OS, allow background activity and set battery use for Jarvis to unrestricted / don't optimize if those settings are available. The persistent notification is intentional so the microphone use is visible.
+
+The service cannot automatically start microphone listening after a reboot or after the user force-stops the app. Android restricts microphone foreground-service starts from the background. The app must be opened and voice activation enabled again. The current implementation uses Android's speech-recognition provider, so it may need network connectivity and is not a dedicated offline wake-word engine.
