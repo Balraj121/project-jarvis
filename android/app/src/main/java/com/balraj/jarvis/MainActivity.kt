@@ -79,6 +79,7 @@ private fun JarvisScreen(
     onVoiceToggle: (Boolean) -> Unit,
     onCommand: (String) -> String
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     var input by remember { mutableStateOf("") }
     var wakeEnabled by remember { mutableStateOf(initiallyEnabled) }
     val messages = remember { mutableStateListOf("Jarvis" to "Systems online. Enable voice activation and say “Hey Jarvis”.") }
@@ -123,7 +124,7 @@ private fun JarvisScreen(
                 Switch(checked = wakeEnabled, onCheckedChange = { enabled ->
                     if (enabled) {
                         if (ContextCompat.checkSelfPermission(
-                                androidx.compose.ui.platform.LocalContext.current,
+                                context,
                                 Manifest.permission.RECORD_AUDIO
                             ) == PackageManager.PERMISSION_GRANTED) {
                             wakeEnabled = true
