@@ -20,3 +20,6 @@ Tap the microphone button and say "Hey Jarvis" followed by a command. Android's 
 - Introduce yourself
 
 This is a native Android adaptation; it does not execute macOS-only Python or system-control features from the original Maya repository.
+
+
+Voice activation: open Jarvis, enable the Voice activation switch, grant microphone permission, then say “Hey Jarvis”. Listening remains active only while the app is in the foreground; it stops when you leave the app.
