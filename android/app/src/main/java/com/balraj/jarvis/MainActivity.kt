@@ -1,9 +1,14 @@
 package com.balraj.jarvis
 
-import android.app.Activity
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -24,30 +29,100 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import java.util.Locale
 
 class MainActivity : ComponentActivity() {
     private var tts: TextToSpeech? = null
+    private var speechRecognizer: SpeechRecognizer? = null
+    private val handler = Handler(Looper.getMainLooper())
+    private var wakeCallback: ((String) -> Unit)? = null
+    private var wakeListening = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         tts = TextToSpeech(this) { status ->
             if (status == TextToSpeech.SUCCESS) tts?.language = Locale.US
         }
-        setContent { JarvisScreen(
-            onSpeak = { text -> tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis_reply") },
-            onCommand = { command -> handleCommand(command) }
-        ) }
+        setContent {
+            JarvisScreen(
+                onSpeak = { text -> speak(text) },
+                onCommand = { command -> handleCommand(command) },
+                onStartWake = { callback -> startWakeListening(callback) },
+                onStopWake = { stopWakeListening() }
+            )
+        }
+    }
+
+    private fun speak(text: String) {
+        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis_reply")
+    }
+
+    private fun startWakeListening(onHeard: (String) -> Unit) {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            onHeard("__ERROR__Speech recognition is not available on this phone.")
+            return
+        }
+        wakeCallback = onHeard
+        wakeListening = true
+        speechRecognizer?.destroy()
+        speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this)
+        speechRecognizer?.setRecognitionListener(object : RecognitionListener {
+            override fun onReadyForSpeech(params: Bundle?) {}
+            override fun onBeginningOfSpeech() {}
+            override fun onRmsChanged(rmsdB: Float) {}
+            override fun onBufferReceived(buffer: ByteArray?) {}
+            override fun onEndOfSpeech() {}
+            override fun onEvent(eventType: Int, params: Bundle?) {}
+            override fun onPartialResults(partialResults: Bundle?) {}
+            override fun onResults(results: Bundle?) {
+                val heard = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+                val cleaned = heard.replace(Regex("(?i)^\\s*(hey\\s+)?jarvis[, ]*"), "").trim()
+                if (heard.startsWith("jarvis", true) || heard.startsWith("hey jarvis", true)) {
+                    wakeCallback?.invoke(cleaned.ifBlank { "__WAKE__" })
+                }
+                restartWakeRecognition()
+            }
+            override fun onError(error: Int) { restartWakeRecognition() }
+        })
+        beginWakeRecognition()
+    }
+
+    private fun beginWakeRecognition() {
+        if (!wakeListening) return
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN")
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+        }
+        try { speechRecognizer?.startListening(intent) } catch (_: Exception) { restartWakeRecognition() }
+    }
+
+    private fun restartWakeRecognition() {
+        if (!wakeListening) return
+        handler.removeCallbacksAndMessages(null)
+        handler.postDelayed({ beginWakeRecognition() }, 450)
+    }
+
+    private fun stopWakeListening() {
+        wakeListening = false
+        handler.removeCallbacksAndMessages(null)
+        speechRecognizer?.cancel()
+        speechRecognizer?.destroy()
+        speechRecognizer = null
+        wakeCallback = null
     }
 
     private fun handleCommand(raw: String): String {
         val command = raw.lowercase(Locale.getDefault()).trim()
-        val reply = when {
+        return when {
             command.contains("open youtube") -> {
                 startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://youtube.com")))
                 "Opening YouTube."
             }
-            command.contains("open google") || command.contains("search") -> {
+            command.contains("open google") || command.startsWith("search") -> {
                 val query = command.removePrefix("search").trim().ifBlank { "Google" }
                 startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.google.com/search?q=" + android.net.Uri.encode(query))))
                 "Searching the web."
@@ -60,12 +135,17 @@ class MainActivity : ComponentActivity() {
             command.contains("time") -> "The time is " + java.text.SimpleDateFormat("h:mm a", Locale.getDefault()).format(java.util.Date())
             command.contains("date") -> "Today is " + java.text.SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(java.util.Date())
             command.contains("who are you") || command.contains("introduce") -> "I am Jarvis, your Android assistant. At your service."
-            else -> "I heard: $raw. Web search and more assistant skills can be connected in a future update."
+            else -> "I heard: $raw. More assistant skills can be connected in a future update."
         }
-        return reply
+    }
+
+    override fun onStop() {
+        stopWakeListening()
+        super.onStop()
     }
 
     override fun onDestroy() {
+        stopWakeListening()
         tts?.stop()
         tts?.shutdown()
         super.onDestroy()
@@ -73,34 +153,42 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun JarvisScreen(onSpeak: (String) -> Unit, onCommand: (String) -> String) {
+private fun JarvisScreen(
+    onSpeak: (String) -> Unit,
+    onCommand: (String) -> String,
+    onStartWake: ((String) -> Unit) -> Unit,
+    onStopWake: () -> Unit
+) {
     var input by remember { mutableStateOf("") }
-    var listening by remember { mutableStateOf(false) }
-    val messages = remember { mutableStateListOf("Jarvis" to "Systems online. How can I help?") }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        listening = false
-        if (result.resultCode == Activity.RESULT_OK) {
-            val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
-            if (spoken.isNotBlank()) {
-                val cleaned = spoken.replace(Regex("(?i)^\\s*(hey\\s+)?jarvis[, ]*"), "").trim()
-                val actual = cleaned.ifBlank { spoken }
-                messages.add("You" to spoken)
-                val reply = if (spoken.contains("jarvis", true) && cleaned.isBlank()) "Yes, boss. I'm listening." else onCommand(actual)
-                messages.add("Jarvis" to reply)
-                onSpeak(reply)
+    var wakeEnabled by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("VOICE ACTIVATION OFF") }
+    val messages = remember { mutableStateListOf("Jarvis" to "Systems online. Say “Hey Jarvis” to get my attention.") }
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            wakeEnabled = true
+            status = "LISTENING FOR JARVIS"
+            onStartWake { heard ->
+                when {
+                    heard.startsWith("__ERROR__") -> {
+                        status = "VOICE RECOGNITION UNAVAILABLE"
+                        wakeEnabled = false
+                    }
+                    heard == "__WAKE__" -> {
+                        val reply = "Yes? I'm listening."
+                        messages.add("Jarvis" to reply)
+                        onSpeak(reply)
+                    }
+                    else -> {
+                        messages.add("You" to heard)
+                        val reply = onCommand(heard)
+                        messages.add("Jarvis" to reply)
+                        onSpeak(reply)
+                    }
+                }
             }
+        } else {
+            status = "MICROPHONE PERMISSION NEEDED"
         }
-    }
-
-    fun startListening() {
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN")
-            putExtra(RecognizerIntent.EXTRA_PROMPT, "Say “Jarvis” followed by your command")
-            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-        }
-        listening = true
-        launcher.launch(intent)
     }
 
     MaterialTheme(colorScheme = darkColorScheme(
@@ -108,7 +196,8 @@ private fun JarvisScreen(onSpeak: (String) -> Unit, onCommand: (String) -> Strin
         primary = Color(0xFF39D8FF), secondary = Color(0xFF8B9DFF)
     )) {
         Column(
-            Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF071526), Color(0xFF03060D))))
+            Modifier.fillMaxSize()
+                .background(Brush.verticalGradient(listOf(Color(0xFF071526), Color(0xFF03060D))))
                 .padding(18.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -118,7 +207,7 @@ private fun JarvisScreen(onSpeak: (String) -> Unit, onCommand: (String) -> Strin
                 }
                 Text("● ONLINE", color = Color(0xFF5CFFB0), fontSize = 11.sp)
             }
-            Spacer(Modifier.height(26.dp))
+            Spacer(Modifier.height(22.dp))
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Box(Modifier.size(174.dp).background(Color(0x2239D8FF), CircleShape), contentAlignment = Alignment.Center) {
                     Box(Modifier.size(138.dp).background(Color(0x3339D8FF), CircleShape), contentAlignment = Alignment.Center) {
@@ -126,7 +215,22 @@ private fun JarvisScreen(onSpeak: (String) -> Unit, onCommand: (String) -> Strin
                     }
                 }
             }
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(12.dp))
+            Text(status, color = if (wakeEnabled) Color(0xFF5CFFB0) else Color(0xFF8DA9C4), fontSize = 11.sp, letterSpacing = 1.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Voice activation", color = Color.White, modifier = Modifier.weight(1f))
+                Switch(checked = wakeEnabled, onCheckedChange = { enabled ->
+                    if (enabled) {
+                        permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                    } else {
+                        onStopWake()
+                        wakeEnabled = false
+                        status = "VOICE ACTIVATION OFF"
+                    }
+                })
+            }
+            Text("When enabled, Jarvis listens for “Hey Jarvis” while this app is open. The microphone is not used after you leave the app.", color = Color(0xFF7D91A8), fontSize = 10.sp)
+            Spacer(Modifier.height(14.dp))
             Text("CONVERSATION", color = Color(0xFF8DA9C4), fontSize = 11.sp, letterSpacing = 2.sp)
             Spacer(Modifier.height(8.dp))
             LazyColumn(Modifier.weight(1f), reverseLayout = true, verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -164,13 +268,8 @@ private fun JarvisScreen(onSpeak: (String) -> Unit, onCommand: (String) -> Strin
                     }
                 }, contentPadding = PaddingValues(14.dp)) { Text("SEND") }
             }
-            Spacer(Modifier.height(9.dp))
-            Button(
-                onClick = { startListening() }, modifier = Modifier.fillMaxWidth().height(52.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF087FA7)),
-                shape = RoundedCornerShape(15.dp)
-            ) { Text(if (listening) "LISTENING…" else "🎙  SAY “HEY JARVIS”", fontWeight = FontWeight.Bold, letterSpacing = 1.sp) }
-            Text("Voice recognition opens only when you tap the button. No hidden background recording.", color = Color(0xFF7D91A8), fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp))
+            Spacer(Modifier.height(8.dp))
+            Text("Voice activation runs only while the app is visible. Android may use its configured speech-recognition provider.", color = Color(0xFF7D91A8), fontSize = 10.sp)
         }
     }
 }
